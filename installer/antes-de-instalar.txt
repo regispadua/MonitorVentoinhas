@@ -1,0 +1,27 @@
+Antes de instalar
+================
+
+O Monitor de Ventoinhas mostra as temperaturas do processador, da placa-mae e da placa de
+video, exibe a rotacao das ventoinhas e permite controlar a velocidade delas por uma curva
+de temperatura.
+
+O que o instalador faz
+----------------------
+1. Copia o programa para a pasta Arquivos de Programas.
+2. Cria atalhos no Menu Iniciar e, se voce marcar a opcao, na Area de Trabalho.
+3. Instala o driver PawnIO, da namazso.eu, somente se ele ainda nao estiver presente. Esse
+   driver assinado e o que permite ler os sensores e controlar as ventoinhas. Ele fica
+   instalado para outros programas tambem e nao e removido ao desinstalar este aplicativo.
+
+Requisitos
+----------
+- Windows 10 ou 11, 64 bits.
+- Permissao de administrador: o programa abre em modo somente leitura; clique no aviso vermelho
+  no cabecalho para reabrir com controle das ventoinhas.
+
+Limitacoes
+----------
+- Funciona apenas com hardware reconhecido pelo LibreHardwareMonitor. Placas-mae muito
+  antigas ou exoticas podem nao expor temperatura nem controle de ventoinha.
+- Ventoinhas ligadas direto na fonte ou em controladoras externas nao podem ser controladas.
+- Ao fechar o programa, todas as ventoinhas voltam ao controle do BIOS.

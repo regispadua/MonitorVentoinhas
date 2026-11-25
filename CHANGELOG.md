@@ -1,0 +1,89 @@
+# Changelog
+
+All notable changes to Monitor de Ventoinhas are documented here.
+
+## [1.1.8]
+
+- Fixed text clipping in the Informações tab: guide descriptions now auto-size to wrapped content.
+
+## [1.1.7]
+
+- Replaced per-slot memory cards with a single **Memória RAM** card showing total and live usage (used/total GB), with sparkline and color by load.
+
+## [1.1.6]
+
+- Fixed memory card showing only one slot/incorrect total: "Memória Total" now always shows the sum of all installed physical memory (SMBIOS with OS fallback).
+
+## [1.1.5]
+
+- Added **Ajuda > Sobre** menu showing software name, version, publication date, and author.
+
+## [1.1.4]
+
+- Topbar and navigation: clean topbar with tab indicator, direct profile switch (Silencioso, Balanceado, Desempenho) and real-time hardware/driver status pill.
+- Section cards: replaced classical GroupBoxes with engineering-grade SectionCards featuring subtitles, 1px subtle borders and rounded corners.
+- Fan table usability:
+  - Explicit tachometer status ("Sem tacômetro (PWM)", "0 RPM (parada)", or exact RPM).
+  - Manual speed slider automatically dims and disables when in Automático or BIOS mode.
+  - Dedicated "Editar curva" action button per row to immediately select and focus that fan's curve.
+  - Full-width informative message and admin elevation button when no fans are detected.
+- Temperature curve:
+  - Added discrete legend (Curva alvo, Ponto atual, Zona de atenção térmica >85°C).
+  - Live cursor-anchored tooltip badge showing real-time Temperature | % PWM while dragging points.
+  - Gentle 5% PWM snapping for precise tuning (hold Shift for 1%).
+  - Consistent PT-BR grammar and spelling.
+- 5-Minute History:
+  - Clear Y-axis scale (30°C steps) avoiding label overlap.
+  - Synchronized hover tooltip showing exact CPU, GPU, RPM and timestamp values.
+  - Real-time peak telemetry summary (min/max over 5 minutes) in the card header.
+- Telemetry cards:
+  - Redesigned RAM cards with clean slot identification and consolidated Total RAM card.
+  - Consistent sparkline height and colors across all sensor cards.
+- Documentation & Help:
+  - Enriched Information tab with sensor reading architecture, fan modes guide and thermal hysteresis best practices.
+
+## [1.1.3]
+
+- The app now opens without an administrator prompt. Without elevation it runs read-only and shows
+  a red link in the header to reopen with full control; no error dialog blocks startup.
+
+## [1.1.2]
+
+- Fixed the fan mode and temperature sensor dropdowns closing by themselves: the periodic
+  hardware refresh is paused while a dropdown is open.
+
+## [1.1.1]
+
+- Moved every setting off the main window into a single `Configuração` menu and a configuration
+  dialog, leaving only the temperature cards, status pill and fan grid on the main screen.
+- Replaced the native fan sliders with an app-drawn control: no more white squares next to the
+  manual speed bars, and the same look in light and dark themes.
+- Stopped rewriting unchanged labels on each refresh, so `Rotação` and `Atual` no longer blink.
+- Extended dark mode to menus, dropdowns, numeric fields, tree views, sliders and status items.
+
+## [1.1.0]
+
+- Added light and dark themes with a modernized interface.
+- Added dashboard cards with sparklines for temperatures and fan speeds.
+- Added one card per RAM slot.
+- Added a complete sensor tree with minimum and maximum values per sensor.
+- Added an SMBIOS Information tab with system, board, CPU and memory details.
+- Added a fully editable temperature curve (add, move and remove points, default curve,
+  apply to all fans).
+- Added Silence, Balanced and Performance profiles, with profile export and import.
+- Added thermal protection with hysteresis to avoid fan oscillation near the threshold.
+- Added system tray integration and the option to start with Windows.
+- Added a fan response check for headers that do not report RPM.
+- Added a history chart for recorded readings.
+- Added per-sensor alerts.
+- Added timestamped CSV logging of sensors and fan speeds.
+- Added a dedicated chart for the selected sensor.
+- Added an update checker driven by a JSON manifest (`installer/update.json.example`).
+- Added read-only mode for monitoring without sending commands to fans.
+- Modernized controls, layout and visuals throughout the application.
+
+## [1.0.0]
+
+- Initial release: CPU, motherboard and GPU temperature monitoring, fan RPM display, fan
+  control by temperature curve, Manual and BIOS modes, thermal protection, built-in self-test,
+  settings file and an Inno Setup installer with PawnIO support.

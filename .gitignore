@@ -1,0 +1,21 @@
+# Build output
+app/
+installer/dist/
+installer/*.exe
+!installer/PawnIO_setup.exe
+
+# Test/temp artifacts
+docs/screenshots/
+*.log
+*.tmp
+
+# OS/editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Local settings generated at runtime
+update.json
