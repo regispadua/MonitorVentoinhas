@@ -20,7 +20,7 @@ namespace MonitorVentoinhas
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             Location = new Point(Math.Max(0, settings.OsdX), Math.Max(0, settings.OsdY));
-            Size = new Size(280, 100);
+            Size = new Size(320, 170);
             TopMost = true;
             ShowInTaskbar = false;
             BackColor = Color.Black;

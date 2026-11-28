@@ -77,6 +77,8 @@ namespace MonitorVentoinhas
         [DataMember(Order = 26)] public bool OsdShowGpu = true;
         [DataMember(Order = 27)] public bool OsdShowRpm = true;
         [DataMember(Order = 28)] public bool SafeDiagnostics = true;
+        [DataMember(Order = 32)] public bool OsdShowFps = true;
+        [DataMember(Order = 33)] public bool OsdShowHdr = true;
         [DataMember(Order = 29)] public string GpuStressCommand = "";
         [DataMember(Order = 30)] public string BeforeMaintenanceSnapshot = "";
         [DataMember(Order = 31)] public string AfterMaintenanceSnapshot = "";
@@ -118,6 +120,8 @@ namespace MonitorVentoinhas
                     if (s.MaintenanceIntervalDays <= 0) s.MaintenanceIntervalDays = 90;
                     if (s.OsdOpacity <= 0 || s.OsdOpacity > 1) s.OsdOpacity = 0.75;
                     if (s.OsdFontSize < 8 || s.OsdFontSize > 32) s.OsdFontSize = 10;
+                    if (!s.OsdShowCpu && !s.OsdShowGpu && !s.OsdShowRpm) { s.OsdShowCpu = true; s.OsdShowGpu = true; s.OsdShowRpm = true; s.OsdShowFps = true; s.OsdShowHdr = true; }
+                    if (!s.OsdShowFps && !s.OsdShowHdr) { s.OsdShowFps = true; s.OsdShowHdr = true; }
                     if (s.GpuStressCommand == null) s.GpuStressCommand = "";
                     if (s.BeforeMaintenanceSnapshot == null) s.BeforeMaintenanceSnapshot = "";
                     if (s.AfterMaintenanceSnapshot == null) s.AfterMaintenanceSnapshot = "";

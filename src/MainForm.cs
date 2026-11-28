@@ -92,6 +92,8 @@ namespace MonitorVentoinhas
         private FanChannel editing;
         private ISensor cpuTempSensor;
         private ISensor gpuTempSensor;
+        private ISensor cpuLoadSensor;
+        private ISensor gpuLoadSensor;
         private ISensor selectedSensor;
         private AppSettings settings = new AppSettings();
         private int tick;
@@ -715,6 +717,15 @@ namespace MonitorVentoinhas
                     tempSources.Add(ts);
                     if (s.Name == "CPU Package") cpuTempSensor = s;
                     if (s.Name == "GPU Core") gpuTempSensor = s;
+                }
+            }
+            foreach (IHardware hw in host.Hardware)
+            {
+                foreach (ISensor s in hw.Sensors)
+                {
+                    if (s.SensorType != SensorType.Load) continue;
+                    if (s.Name == "CPU Total") cpuLoadSensor = s;
+                    if (s.Name == "GPU Core") gpuLoadSensor = s;
                 }
             }
 
@@ -2354,21 +2365,33 @@ namespace MonitorVentoinhas
                             System.Text.StringBuilder sb = new System.Text.StringBuilder();
                             if (settings.OsdShowCpu)
                             {
-                                float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
-                                sb.AppendLine("CPU: " + (cpu.HasValue ? cpu.Value.ToString("0") + " C" : "n/d"));
+                                float? cpuT = cpuTempSensor != null ? cpuTempSensor.Value : null;
+                                float? cpuL = cpuLoadSensor != null ? cpuLoadSensor.Value : null;
+                                sb.AppendLine("CPU: " + (cpuL.HasValue ? cpuL.Value.ToString("0") + "%" : "N/D") + "  " + (cpuT.HasValue ? cpuT.Value.ToString("0") + "C" : "N/D"));
                             }
                             if (settings.OsdShowGpu)
                             {
-                                float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
-                                sb.AppendLine("GPU: " + (gpu.HasValue ? gpu.Value.ToString("0") + " C" : "n/d"));
+                                float? gpuT = gpuTempSensor != null ? gpuTempSensor.Value : null;
+                                float? gpuL = gpuLoadSensor != null ? gpuLoadSensor.Value : null;
+                                sb.AppendLine("GPU: " + (gpuL.HasValue ? gpuL.Value.ToString("0") + "%" : "N/D") + "  " + (gpuT.HasValue ? gpuT.Value.ToString("0") + "C" : "N/D"));
                             }
                             if (settings.OsdShowRpm)
                             {
                                 float rpm = 0f;
                                 foreach (FanChannel ch in channels) if (ch.Tach != null && ch.Tach.Value.HasValue && ch.Tach.Value.Value > rpm) rpm = ch.Tach.Value.Value;
-                                sb.AppendLine("FAN: " + (rpm > 0 ? rpm.ToString("0") + " RPM" : "n/d"));
+                                sb.AppendLine("FAN: " + (rpm > 0 ? rpm.ToString("0") + " RPM" : "N/D"));
                             }
-                            return sb.ToString().TrimEnd();
+                            if (settings.OsdShowFps)
+                            {
+                                int fps = DisplayInfo.GetFps();
+                                sb.AppendLine("FPS: " + (fps > 0 ? fps.ToString() : "N/D"));
+                            }
+                            if (settings.OsdShowHdr)
+                            {
+                                sb.AppendLine("HDR: " + DisplayInfo.GetHdrStatus());
+                            }
+                            string txt = sb.ToString().TrimEnd();
+                            return string.IsNullOrEmpty(txt) ? "OSD ativo" : txt;
                         });
                     }
                     if (!osdForm.Visible) osdForm.Show();

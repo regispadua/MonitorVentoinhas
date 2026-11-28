@@ -2,6 +2,14 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.5.1]
+
+### Corrigido
+- OSD não exibia informações quando as opções de exibição estavam desativadas por padrão em configurações antigas.
+
+### Adicionado
+- OSD agora mostra consumo de CPU/GPU (%), temperaturas, RPM, FPS (best-effort via RTSS) e status de HDR.
+
 ## [1.5.0]
 
 ### Adicionado

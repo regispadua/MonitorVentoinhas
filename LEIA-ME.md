@@ -84,7 +84,7 @@ O script copia as bibliotecas do LibreHardwareMonitor instalado para `app` e ger
 ## Instalador (para compartilhar)
 
 O arquivo pronto para enviar a outras pessoas é
-`installer\dist\MonitorVentoinhas-Setup-1.5.0.exe` (cerca de 7 MB). Ele:
+`installer\dist\MonitorVentoinhas-Setup-1.5.1.exe` (cerca de 7 MB). Ele:
 
 - copia o programa para `Arquivos de Programas\Monitor de Ventoinhas`;
 - cria atalho no Menu Iniciar e, se marcado, na Área de Trabalho;
@@ -95,7 +95,7 @@ O arquivo pronto para enviar a outras pessoas é
 Instalação sem interface, para testes ou para várias máquinas:
 
 ```
-MonitorVentoinhas-Setup-1.5.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+MonitorVentoinhas-Setup-1.5.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 O instalador **não é assinado digitalmente**, então o Windows vai mostrar o aviso do
