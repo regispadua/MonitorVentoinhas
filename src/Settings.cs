@@ -32,6 +32,8 @@ namespace MonitorVentoinhas
         [DataMember(Order = 3)] public string Unit;
         [DataMember(Order = 4)] public double Limit;
         [DataMember(Order = 5)] public bool Enabled = true;
+        [DataMember(Order = 6)] public string Action = "notify"; // notify, profile, fullfan, command
+        [DataMember(Order = 7)] public string ActionArg = "";
     }
 
     [DataContract]
@@ -40,6 +42,8 @@ namespace MonitorVentoinhas
         [DataMember(Order = 1)] public string ProcessName;
         [DataMember(Order = 2)] public string Profile = "Desempenho";
         [DataMember(Order = 3)] public bool Enabled = true;
+        [DataMember(Order = 4)] public string PathContains = "";
+        [DataMember(Order = 5)] public int Priority = 0;
     }
 
     [DataContract]
@@ -65,6 +69,17 @@ namespace MonitorVentoinhas
         [DataMember(Order = 18)] public bool MaintenanceReminders = true;
         [DataMember(Order = 19)] public string LastMaintenanceDate;
         [DataMember(Order = 20)] public int MaintenanceIntervalDays = 90;
+        [DataMember(Order = 21)] public int OsdX = 20;
+        [DataMember(Order = 22)] public int OsdY = 20;
+        [DataMember(Order = 23)] public double OsdOpacity = 0.75;
+        [DataMember(Order = 24)] public int OsdFontSize = 10;
+        [DataMember(Order = 25)] public bool OsdShowCpu = true;
+        [DataMember(Order = 26)] public bool OsdShowGpu = true;
+        [DataMember(Order = 27)] public bool OsdShowRpm = true;
+        [DataMember(Order = 28)] public bool SafeDiagnostics = true;
+        [DataMember(Order = 29)] public string GpuStressCommand = "";
+        [DataMember(Order = 30)] public string BeforeMaintenanceSnapshot = "";
+        [DataMember(Order = 31)] public string AfterMaintenanceSnapshot = "";
 
         public AppSettings() { }
 
@@ -101,6 +116,11 @@ namespace MonitorVentoinhas
                     if (!s.AutoGameProfile.HasValue) s.AutoGameProfile = true;
                     if (s.HistoryDays <= 0) s.HistoryDays = 30;
                     if (s.MaintenanceIntervalDays <= 0) s.MaintenanceIntervalDays = 90;
+                    if (s.OsdOpacity <= 0 || s.OsdOpacity > 1) s.OsdOpacity = 0.75;
+                    if (s.OsdFontSize < 8 || s.OsdFontSize > 32) s.OsdFontSize = 10;
+                    if (s.GpuStressCommand == null) s.GpuStressCommand = "";
+                    if (s.BeforeMaintenanceSnapshot == null) s.BeforeMaintenanceSnapshot = "";
+                    if (s.AfterMaintenanceSnapshot == null) s.AfterMaintenanceSnapshot = "";
                     return s;
                 }
             }

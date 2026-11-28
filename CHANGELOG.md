@@ -2,6 +2,22 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.3.0]
+
+### Adicionado
+- **Log estruturado local** (JSONL em `%APPDATA%\MonitorVentoinhas\logs`) para eventos e erros.
+- **Calibração de ventoinha**: testa degraus de PWM, mede RPM, identifica menor PWM com resposta e sugere mínimo.
+- **Exportar/Importar configuração completa** (JSON) incluindo alertas, perfis por app, OSD, histórico e manutenção.
+- **Ações avançadas em alertas**: notificar, trocar perfil, forçar 100% nas ventoinhas ou executar comando.
+- **Perfis por app com prioridade e caminho**: regra pode casar por nome do processo e/ou trecho do caminho, com prioridade.
+- **OSD configurável**: posição salva ao arrastar, opacidade/fonte/métricas em configuração.
+- **Modo seguro no diagnóstico**: aviso se na bateria ou com temperatura já alta antes do stress test.
+- **Snapshot antes/depois da manutenção** para comparar estado térmico.
+- **Modo `--test`** com testes automatizados básicos (curvas, versão, roundtrip de settings).
+
+### Alterado
+- Diagnóstico e recursos novos integrados ao menu Diagnóstico/Configuração.
+
 ## [1.2.0]
 
 ### Adicionado

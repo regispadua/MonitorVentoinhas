@@ -158,6 +158,14 @@ namespace MonitorVentoinhas
             configMenu.DropDown.Items.Add(new ToolStripSeparator());
             configMenu.DropDown.Items.Add(exportProfileItem);
             configMenu.DropDown.Items.Add(importProfileItem);
+            ToolStripMenuItem exportConfigItem = new ToolStripMenuItem("Exportar configuração completa...");
+            ToolStripMenuItem importConfigItem = new ToolStripMenuItem("Importar configuração completa...");
+            exportConfigItem.Click += delegate { ExportFullConfig(); };
+            importConfigItem.Click += delegate { ImportFullConfig(); };
+            configMenu.DropDown.Items.Add(new ToolStripSeparator());
+            configMenu.DropDown.Items.Add(exportConfigItem);
+            configMenu.DropDown.Items.Add(importConfigItem);
+            configMenu.DropDown.Items.Add(new ToolStripSeparator());
             configMenu.DropDown.Items.Add(checkUpdateItem);
             configMenu.DropDown.Items.Add(new ToolStripSeparator());
             notifyAlertsItem.CheckOnClick = true;
@@ -205,6 +213,9 @@ namespace MonitorVentoinhas
             ToolStripMenuItem stressItem = new ToolStripMenuItem("Stress test / validação...");
             stressItem.Click += delegate { using (DiagnosticsForm df = new DiagnosticsForm(host, delegate { host.Refresh(); })) { df.ShowDialog(this); } };
             diagMenu.DropDown.Items.Add(stressItem);
+            ToolStripMenuItem calibItem = new ToolStripMenuItem("Calibração de ventoinha...");
+            calibItem.Click += delegate { using (CalibrationForm cf = new CalibrationForm(channels, delegate { host.Refresh(); })) { cf.ShowDialog(this); } };
+            diagMenu.DropDown.Items.Add(calibItem);
             ToolStripMenuItem historyItem = new ToolStripMenuItem("Histórico longo...");
             historyItem.Click += delegate { using (HistoryForm hf = new HistoryForm(settings)) { hf.ShowDialog(this); } };
             diagMenu.DropDown.Items.Add(historyItem);
@@ -2102,6 +2113,30 @@ namespace MonitorVentoinhas
                             "MonitorVentoinhas", "historico.csv");
                         CsvLogger.Append(csv, label, value, rule.Unit, eventName);
                     }
+                    if (eventName == "ALTO" && rule.Action != null && rule.Action != "notify")
+                    {
+                        try
+                        {
+                            if (rule.Action == "profile" && !string.IsNullOrEmpty(rule.ActionArg))
+                            {
+                                BeginInvoke((MethodInvoker)delegate { ApplyProfile(rule.ActionArg); profileCombo.SelectedItem = rule.ActionArg; SetStatus("Alerta acionou perfil " + rule.ActionArg + ".", true); });
+                            }
+                            else if (rule.Action == "fullfan")
+                            {
+                                BeginInvoke((MethodInvoker)delegate {
+                                    foreach (FanChannel ch in channels) { ch.Mode = FanMode.Manual; ch.Manual = 100f; }
+                                    foreach (ChannelUi ui in uis) { ui.Mode.SelectedIndex = (int)FanMode.Manual; ui.Slider.Value = 100; }
+                                    SetStatus("Alerta acionou 100% em todas as ventoinhas.", true);
+                                });
+                            }
+                            else if (rule.Action == "command" && !string.IsNullOrEmpty(rule.ActionArg))
+                            {
+                                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c " + rule.ActionArg) { CreateNoWindow = true, UseShellExecute = false });
+                            }
+                            AppLog.Event("alert_action", rule.Action, label);
+                        }
+                        catch (Exception ex) { AppLog.Error("AlertAction", ex); }
+                    }
                 });
         }
 
@@ -2185,6 +2220,54 @@ namespace MonitorVentoinhas
             SetStatus("Perfil importado: " + name + ".", false);
         }
 
+        private void ExportFullConfig()
+        {
+            SaveFileDialog dlg = new SaveFileDialog();
+            dlg.Filter = "Configuração JSON (*.json)|*.json";
+            dlg.FileName = "MonitorVentoinhas-config.json";
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                SaveSettings();
+                using (FileStream fs = new FileStream(dlg.FileName, FileMode.Create, FileAccess.Write))
+                {
+                    var ser = new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(AppSettings));
+                    ser.WriteObject(fs, settings);
+                }
+                SetStatus("Configuração completa exportada.", false);
+                AppLog.Event("config", "Exportação completa de configuração", dlg.FileName);
+            }
+            catch (Exception ex) { SetStatus("Falha ao exportar configuração: " + ex.Message, true); }
+        }
+
+        private void ImportFullConfig()
+        {
+            OpenFileDialog dlg = new OpenFileDialog();
+            dlg.Filter = "Configuração JSON (*.json)|*.json";
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            try
+            {
+                AppSettings loaded;
+                using (FileStream fs = new FileStream(dlg.FileName, FileMode.Open, FileAccess.Read))
+                {
+                    var ser = new System.Runtime.Serialization.Json.DataContractJsonSerializer(typeof(AppSettings));
+                    loaded = ser.ReadObject(fs) as AppSettings;
+                }
+                if (loaded == null) { SetStatus("Arquivo de configuração inválido.", true); return; }
+                settings = loaded;
+                if (settings.Channels == null) settings.Channels = new System.Collections.Generic.List<ChannelDto>();
+                if (settings.Alerts == null) settings.Alerts = new System.Collections.Generic.List<AlertRule>();
+                if (settings.AppProfiles == null) settings.AppProfiles = new System.Collections.Generic.List<AppProfileRule>();
+                settings.Save();
+                LoadSettings();
+                ApplyTheme();
+                ToggleOsd();
+                SetStatus("Configuração completa importada.", false);
+                AppLog.Event("config", "Importação completa de configuração", dlg.FileName);
+            }
+            catch (Exception ex) { SetStatus("Falha ao importar configuração: " + ex.Message, true); }
+        }
+
         private void CheckForUpdate()
         {
             CheckForUpdate(false);
@@ -2263,15 +2346,26 @@ namespace MonitorVentoinhas
                 {
                     if (osdForm == null || osdForm.IsDisposed)
                     {
-                        osdForm = new OsdForm(delegate()
+                        osdForm = new OsdForm(settings, delegate()
                         {
-                            float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
-                            float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
-                            float rpm = 0f;
-                            foreach (FanChannel ch in channels) if (ch.Tach != null && ch.Tach.Value.HasValue && ch.Tach.Value.Value > rpm) rpm = ch.Tach.Value.Value;
-                            return "CPU: " + (cpu.HasValue ? cpu.Value.ToString("0") + " C" : "n/d") +
-                                   "\nGPU: " + (gpu.HasValue ? gpu.Value.ToString("0") + " C" : "n/d") +
-                                   "\nFAN: " + (rpm > 0 ? rpm.ToString("0") + " RPM" : "n/d");
+                            System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                            if (settings.OsdShowCpu)
+                            {
+                                float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
+                                sb.AppendLine("CPU: " + (cpu.HasValue ? cpu.Value.ToString("0") + " C" : "n/d"));
+                            }
+                            if (settings.OsdShowGpu)
+                            {
+                                float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
+                                sb.AppendLine("GPU: " + (gpu.HasValue ? gpu.Value.ToString("0") + " C" : "n/d"));
+                            }
+                            if (settings.OsdShowRpm)
+                            {
+                                float rpm = 0f;
+                                foreach (FanChannel ch in channels) if (ch.Tach != null && ch.Tach.Value.HasValue && ch.Tach.Value.Value > rpm) rpm = ch.Tach.Value.Value;
+                                sb.AppendLine("FAN: " + (rpm > 0 ? rpm.ToString("0") + " RPM" : "n/d"));
+                            }
+                            return sb.ToString().TrimEnd();
                         });
                     }
                     if (!osdForm.Visible) osdForm.Show();
@@ -2326,6 +2420,15 @@ namespace MonitorVentoinhas
             catch (Exception ex) { SetStatus("Falha ao gerar relatório: " + ex.Message, true); }
         }
 
+        private string CaptureMaintenanceSnapshot()
+        {
+            float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
+            float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
+            float rpm = 0; int fans = 0;
+            foreach (FanChannel ch in channels) { if (ch.Tach != null && ch.Tach.Value.HasValue) { rpm += ch.Tach.Value.Value; fans++; } }
+            return DateTime.Now.ToString("yyyy-MM-dd HH:mm") + " | CPU=" + (cpu.HasValue ? cpu.Value.ToString("0") + "C" : "n/d") + " GPU=" + (gpu.HasValue ? gpu.Value.ToString("0") + "C" : "n/d") + " RPMmed=" + (fans > 0 ? (rpm / fans).ToString("0") : "n/d");
+        }
+
         private void ShowMaintenanceReminder(bool forceShow)
         {
             try
@@ -2336,16 +2439,27 @@ namespace MonitorVentoinhas
                 int days = Math.Max(1, settings.MaintenanceIntervalDays);
                 bool due = (DateTime.Now - last).TotalDays >= days;
                 if (!forceShow && (!settings.MaintenanceReminders || !due)) return;
+                string before = string.IsNullOrEmpty(settings.BeforeMaintenanceSnapshot) ? "(nenhum)" : settings.BeforeMaintenanceSnapshot;
+                string after = string.IsNullOrEmpty(settings.AfterMaintenanceSnapshot) ? "(nenhum)" : settings.AfterMaintenanceSnapshot;
                 string msg = "Manutenção preventiva" + (due ? " recomendada" : "") + ".\n\n" +
                     "Última manutenção: " + (last == DateTime.MinValue ? "nunca registrada" : last.ToString("yyyy-MM-dd")) + "\n" +
                     "Intervalo: " + days + " dias\n\n" +
+                    "Snapshot antes: " + before + "\nSnapshot depois: " + after + "\n\n" +
                     "Sugestões: limpar poeira/filtros, verificar airflow, revisar pasta térmica se temperaturas subirem, conferir cabos e fixação dos coolers.\n\n" +
-                    "Marcar manutenção como realizada hoje?";
-                if (MessageBox.Show(this, msg, "Manutenção", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    "Sim = registrar manutenção realizada hoje\nNão = registrar snapshot antes\nCancelar = fechar";
+                DialogResult dr = MessageBox.Show(this, msg, "Manutenção", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Information);
+                if (dr == DialogResult.Yes)
                 {
                     settings.LastMaintenanceDate = DateTime.Now.ToString("yyyy-MM-dd");
+                    settings.AfterMaintenanceSnapshot = CaptureMaintenanceSnapshot();
                     settings.Save();
                     SetStatus("Manutenção registrada.", false);
+                }
+                else if (dr == DialogResult.No)
+                {
+                    settings.BeforeMaintenanceSnapshot = CaptureMaintenanceSnapshot();
+                    settings.Save();
+                    SetStatus("Snapshot antes da manutenção registrado.", false);
                 }
             }
             catch { }
@@ -2412,21 +2526,24 @@ namespace MonitorVentoinhas
 
             bool autoGame = settings.AutoGameProfile != false;
             string foreground = GameWatcher.GetForegroundProcessName();
+            string foregroundPath = "";
+            try { if (!string.IsNullOrEmpty(foreground)) foreach (var p in System.Diagnostics.Process.GetProcessesByName(foreground)) { try { foregroundPath = p.MainModule.FileName ?? ""; } catch { } finally { p.Dispose(); } if (!string.IsNullOrEmpty(foregroundPath)) break; } } catch { }
             string matchedProfile = null;
             string matchedProcess = null;
+            int bestPriority = int.MinValue;
 
             if (settings.AppProfiles != null)
             {
                 foreach (AppProfileRule rule in settings.AppProfiles)
                 {
                     if (rule == null || !rule.Enabled || string.IsNullOrEmpty(rule.ProcessName)) continue;
-                    if (!string.IsNullOrEmpty(foreground) &&
-                        string.Equals(foreground, rule.ProcessName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        matchedProfile = string.IsNullOrEmpty(rule.Profile) ? "Desempenho" : rule.Profile;
-                        matchedProcess = foreground;
-                        break;
-                    }
+                    bool nameMatch = !string.IsNullOrEmpty(foreground) && string.Equals(foreground, rule.ProcessName, StringComparison.OrdinalIgnoreCase);
+                    bool pathMatch = !string.IsNullOrEmpty(rule.PathContains) && foregroundPath.IndexOf(rule.PathContains, StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!nameMatch && !pathMatch) continue;
+                    if (rule.Priority < bestPriority) continue;
+                    bestPriority = rule.Priority;
+                    matchedProfile = string.IsNullOrEmpty(rule.Profile) ? "Desempenho" : rule.Profile;
+                    matchedProcess = foreground ?? rule.ProcessName;
                 }
             }
 

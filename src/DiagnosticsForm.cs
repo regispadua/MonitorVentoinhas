@@ -93,8 +93,34 @@ namespace MonitorVentoinhas
             foreach (object item in tests.CheckedItems) selected.Add(item.ToString());
             if (selected.Count == 0) { MessageBox.Show(this, "Selecione ao menos um teste.", "Diagnóstico", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             if (MessageBox.Show(this, "O stress test pode aumentar temperatura e ruído. Deseja iniciar?", "Diagnóstico", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            try
+            {
+                var ps = SystemInformation.PowerStatus;
+                if (ps.BatteryChargeStatus != BatteryChargeStatus.NoSystemBattery && ps.PowerLineStatus != PowerLineStatus.Online)
+                {
+                    if (MessageBox.Show(this, "O computador parece estar na bateria. Stress test pode reduzir autonomia e aquecer. Continuar mesmo assim?", "Modo seguro", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                }
+            }
+            catch { }
 
             cancel = false; runBtn.Enabled = false; stopBtn.Enabled = true; resultBox.Clear(); progress.Value = 0;
+            try
+            {
+                if (sensors != null) { sensors.Refresh(); }
+                float cpu = 0, gpu = 0;
+                foreach (var hw in sensors.Hardware) foreach (var s in hw.Sensors) {
+                    if (s.SensorType == LibreHardwareMonitor.Hardware.SensorType.Temperature && s.Value.HasValue) {
+                        string n = (s.Name ?? "").ToLowerInvariant();
+                        if (n.Contains("package") || n.Contains("core max")) cpu = Math.Max(cpu, s.Value.Value);
+                        if (n.Contains("gpu core")) gpu = Math.Max(gpu, s.Value.Value);
+                    }
+                }
+                if (cpu > 85 || gpu > 85)
+                {
+                    if (MessageBox.Show(this, "Temperatura atual já está alta (CPU " + cpu.ToString("0") + "°C, GPU " + gpu.ToString("0") + "°C). Iniciar stress test pode ser arriscado. Continuar?", "Modo seguro", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+                }
+            }
+            catch { }
             DiagContext ctx = new DiagContext();
             ctx.Sensors = sensors;
             ctx.DurationSeconds = (int)durationBox.Value;

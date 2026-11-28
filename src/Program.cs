@@ -19,6 +19,23 @@ namespace MonitorVentoinhas
                 return;
             }
 
+            if (args.Length > 0 && string.Equals(args[0], "--test", StringComparison.OrdinalIgnoreCase))
+            {
+                string outPath = args.Length > 1 ? args[1] : Path.Combine(Path.GetTempPath(), "monitor-ventoinhas-tests.txt");
+                try
+                {
+                    using (StreamWriter sw = new StreamWriter(outPath, false, Encoding.UTF8))
+                    {
+                        Console.SetOut(sw);
+                        Console.SetError(sw);
+                        Environment.ExitCode = TestRunner.Run();
+                        sw.Flush();
+                    }
+                }
+                catch { Environment.ExitCode = 1; }
+                return;
+            }
+
             // Sem administrador o programa abre em modo somente leitura, com aviso no cabecalho.
             // O usuario pode elevar quando quiser pelo link vermelho na janela principal.
             bool admin = IsAdmin();
@@ -78,6 +95,7 @@ namespace MonitorVentoinhas
                     Encoding.UTF8);
             }
             catch { }
+            try { AppLog.Error("Program", ex); } catch { }
         }
 
         private static void ReportFatal(Exception ex)

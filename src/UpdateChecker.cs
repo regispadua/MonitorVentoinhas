@@ -58,7 +58,7 @@ namespace MonitorVentoinhas
 
     public static class UpdateChecker
     {
-        public const string AppVersion = "1.2.0";
+        public const string AppVersion = "1.3.0";
         public const string AppDate = "28/11/2026";
         public const string AppAuthor = "Regis Padua";
 
