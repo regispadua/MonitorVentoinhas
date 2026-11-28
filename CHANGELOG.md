@@ -2,6 +2,12 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.1.13]
+
+### Alterado
+- Verificação de atualização ao abrir o app: checagem inicia poucos segundos após a abertura e, se houver versão mais recente no GitHub, exibe popup recomendando a instalação.
+- O popup de atualização agora informa a versão instalada e recomenda claramente instalar a versão mais recente.
+
 ## [1.1.12]
 
 ### Adicionado

@@ -295,7 +295,7 @@ namespace MonitorVentoinhas
 
             gameTimer.Interval = 3000;
             gameTimer.Tick += delegate { CheckGameProfile(); };
-            updateTimer.Interval = 15000;
+            updateTimer.Interval = 2000;
             updateTimer.Tick += delegate { updateTimer.Stop(); CheckForUpdate(true); };
 
             cpuLimitBox.Minimum = 60; cpuLimitBox.Maximum = 100; cpuLimitBox.Value = 92;
@@ -636,12 +636,12 @@ namespace MonitorVentoinhas
                 timer.Start();
                 OnTick();
                 gameTimer.Start();
-                updateTimer.Start();
             }
             else
             {
                 SetStatus("Não foi possível ler os sensores. Verifique o PawnIO e as permissões.", true);
             }
+            updateTimer.Start();
         }
 
         private void Discover()
@@ -2141,17 +2141,21 @@ namespace MonitorVentoinhas
 
             if (string.IsNullOrEmpty(info.DownloadUrl))
             {
-                string pageMsg = "Nova versão " + info.Version + " disponível no GitHub.\n\n"
+                string pageMsg = "Nova versão " + info.Version + " disponível no GitHub.\n"
+                    + "Versão instalada: " + UpdateChecker.AppVersion + ".\n\n"
+                    + "É recomendada a instalação da versão mais recente.\n\n"
                     + info.Notes + "\n\nAbrir a página da release?";
-                if (MessageBox.Show(this, pageMsg, "Atualização", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, pageMsg, "Atualização recomendada", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
                 try { System.Diagnostics.Process.Start(info.Url); }
                 catch (Exception ex) { SetStatus("Falha ao abrir a página: " + ex.Message, true); }
                 return;
             }
 
-            string msg = "Nova versão " + info.Version + " disponível no GitHub.\n\n"
-                + info.Notes + "\n\nBaixar e instalar agora?";
-            if (MessageBox.Show(this, msg, "Atualização", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+            string msg = "Nova versão " + info.Version + " disponível no GitHub.\n"
+                + "Versão instalada: " + UpdateChecker.AppVersion + ".\n\n"
+                + "É recomendada a instalação da versão mais recente.\n\n"
+                + info.Notes + "\n\nDeseja baixar e instalar agora?";
+            if (MessageBox.Show(this, msg, "Atualização recomendada", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
 
             if (UpdateChecker.DownloadAndInstall(info, this))
             {

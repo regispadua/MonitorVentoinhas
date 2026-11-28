@@ -1,6 +1,6 @@
 # Monitor de Ventoinhas
 
-**Versão 1.1.12** — utilitário gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
+**Versão 1.1.13** — utilitário gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
 
 O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rotação das ventoinhas e permite controlar cada canal por curva de temperatura. Usa [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) para leitura dos sensores e [PawnIO](https://namazso.eu/) para acesso de baixo nível ao hardware.
 
@@ -31,7 +31,7 @@ O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rota
 
 ## Instalação
 
-1. Baixe `MonitorVentoinhas-Setup-1.1.12.exe` (ou uma versão mais recente) na página de [Releases](../../releases).
+1. Baixe `MonitorVentoinhas-Setup-1.1.13.exe` (ou uma versão mais recente) na página de [Releases](../../releases).
 2. Execute o instalador e aceite o prompt de Controle de Conta de Usuário do Windows.
 3. Se o PawnIO não estiver em execução, o instalador inicia o `PawnIO_setup.exe`. O PawnIO **não** é removido ao desinstalar o Monitor de Ventoinhas.
 4. Ao final, abra o app.
@@ -39,7 +39,7 @@ O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rota
 Instalação silenciosa:
 
 ```
-MonitorVentoinhas-Setup-1.1.12.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+MonitorVentoinhas-Setup-1.1.13.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 ## Uso
