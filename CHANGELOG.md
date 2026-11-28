@@ -2,6 +2,20 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.4.0]
+
+### Adicionado
+- **Histórico em SQLite** via `winsqlite3.dll` (Windows), com fallback CSV legado.
+- **Calibração avançada**: varredura PWM subida/descida, curva PWM↔RPM, detecção de histerese e recomendação de mínimo.
+- **Serviços testáveis extraídos**: `ProfileService`, `FanControlService`, `UpdateService` (`CoreServices.cs`) e uso no fluxo principal.
+- **Pipeline CI** no GitHub Actions (build + testes `--test`).
+- **Testes automatizados expandidos**: 16 verificações passando.
+- **Opção de stress GPU externo** no diagnóstico (comando configurável) para carga real com ferramenta dedicada.
+
+### Alterado
+- Perfil por app agora exige caminho quando `PathContains` está definido (evita falso positivo).
+- `UpdateChecker.IsNewer` delega para `UpdateService`.
+
 ## [1.3.0]
 
 ### Adicionado

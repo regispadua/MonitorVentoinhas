@@ -11,6 +11,7 @@ namespace MonitorVentoinhas
     {
         private readonly SensorHost sensors;
         private readonly Action refreshSensors;
+        private readonly AppSettings settings;
         private readonly CheckedListBox tests = new CheckedListBox();
         private readonly NumericUpDown durationBox = new NumericUpDown();
         private readonly NumericUpDown cpuLimitBox = new NumericUpDown();
@@ -23,10 +24,11 @@ namespace MonitorVentoinhas
         private volatile bool cancel;
         private Thread worker;
 
-        public DiagnosticsForm(SensorHost sensors, Action refreshSensors)
+        public DiagnosticsForm(SensorHost sensors, Action refreshSensors, AppSettings settings = null)
         {
             this.sensors = sensors;
             this.refreshSensors = refreshSensors;
+            this.settings = settings;
             Text = "Diagnóstico e Stress Test";
             Size = new Size(860, 680);
             StartPosition = FormStartPosition.CenterParent;
@@ -45,6 +47,7 @@ namespace MonitorVentoinhas
             tests.Items.Add("Memória RAM - padrões", true);
             tests.Items.Add("Armazenamento - SMART/leitura", true);
             tests.Items.Add("GPU - monitoramento sob carga", true);
+            tests.Items.Add("GPU - comando externo (se configurado)", false);
             tests.Location = new Point(10, 10); tests.Size = new Size(320, 110); tests.BackColor = Theme.BgCard; tests.ForeColor = Theme.TextPrimary;
 
             int lx = 350;
@@ -146,6 +149,18 @@ namespace MonitorVentoinhas
                 if (s.StartsWith("CPU")) r = DiagnosticsRunner.RunCpu(ctx);
                 else if (s.StartsWith("Memória")) r = DiagnosticsRunner.RunMemory(ctx);
                 else if (s.StartsWith("Armazenamento")) r = DiagnosticsRunner.RunDisk(ctx);
+                else if (s.StartsWith("GPU - comando externo"))
+                {
+                    r = new DiagResult { Name = "GPU externo", Started = DateTime.Now };
+                    string cmd = settings != null ? settings.GpuStressCommand : "";
+                    if (string.IsNullOrWhiteSpace(cmd)) r.Add(new DiagFinding(DiagLevel.Atencao, "Comando externo não configurado", "Defina Configuração > GpuStressCommand nas configurações completas ou ajuste settings.", "Configure um executável de stress GPU (ex.: FurMark/OCCT) para carga real."));
+                    else
+                    {
+                        try { System.Diagnostics.Process.Start(cmd); r.Add(new DiagFinding(DiagLevel.Ok, "Comando externo iniciado", cmd, "Monitore temperaturas no app durante o teste externo.")); }
+                        catch (Exception ex) { r.Add(new DiagFinding(DiagLevel.Falha, "Falha ao iniciar comando externo", ex.Message, "Verifique o caminho do comando.")); }
+                    }
+                    r.Ended = DateTime.Now;
+                }
                 else if (s.StartsWith("GPU")) r = DiagnosticsRunner.RunGpu(ctx);
                 if (r != null) results.Add(r);
                 idx++;

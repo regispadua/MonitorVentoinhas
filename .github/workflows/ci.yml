@@ -1,0 +1,40 @@
+﻿name: CI
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup NuGet
+        uses: nuget/setup-nuget@v2
+      - name: Restore LibreHardwareMonitorLib
+        shell: pwsh
+        run: |
+          nuget install LibreHardwareMonitorLib -Version 0.9.6 -OutputDirectory packages
+          $lib = Get-ChildItem packages -Recurse -Filter LibreHardwareMonitorLib.dll | Select-Object -First 1 -ExpandProperty DirectoryName
+          New-Item -ItemType Directory -Force -Path app | Out-Null
+          Get-ChildItem $lib -Filter *.dll | Copy-Item -Destination app -Force
+      - name: Build
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $files = Get-ChildItem src -Filter *.cs | ForEach-Object FullName
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /out:app\MonitorVentoinhas.exe /win32manifest:src\app.manifest /win32icon:installer\app.ico /r:app\LibreHardwareMonitorLib.dll /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.DataVisualization.dll /r:System.Management.dll $files
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          $files = Get-ChildItem src -Filter *.cs | ForEach-Object FullName
+          & $csc /nologo /target:exe /platform:x64 /optimize+ /out:app\MonitorVentoinhas.Tests.exe /win32manifest:src\app.manifest /r:app\LibreHardwareMonitorLib.dll /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.DataVisualization.dll /r:System.Management.dll $files
+          if ($LASTEXITCODE -ne 0) { throw 'Test build failed' }
+          $out = Join-Path $env:TEMP 'mv-tests.txt'
+          & app\MonitorVentoinhas.Tests.exe --test $out
+          Get-Content $out
+          if ($LASTEXITCODE -ne 0) { throw 'Tests failed' }

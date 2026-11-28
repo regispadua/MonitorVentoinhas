@@ -38,6 +38,25 @@ namespace MonitorVentoinhas
             }
             catch (Exception ex) { check("Settings roundtrip", false); Console.WriteLine(ex.Message); }
 
+            // CoreServices
+            var rules = new List<AppProfileRule> {
+                new AppProfileRule { ProcessName = "game", Profile = "Desempenho", Enabled = true, Priority = 1 },
+                new AppProfileRule { ProcessName = "game", Profile = "Silêncio", Enabled = true, Priority = 10, PathContains = "steam" }
+            };
+            var m1 = ProfileService.MatchRule(rules, "game", "C:\\Games\\steam\\game.exe");
+            check("ProfileService priority+path", m1 != null && m1.Profile == "Silêncio");
+            var m2 = ProfileService.MatchRule(rules, "game", "C:\\Games\\other\\game.exe");
+            check("ProfileService fallback", m2 != null && m2.Profile == "Desempenho");
+            var m3 = ProfileService.MatchRule(rules, "other", "C:\\x.exe");
+            check("ProfileService no match", m3 == null);
+
+            var curve = FanCurves.Default();
+            check("FanControlService clamp min", FanControlService.ComputeAutoSpeed(curve, 20f, 40f, 100f) >= 40f);
+            check("FanControlService clamp max", FanControlService.ComputeAutoSpeed(curve, 100f, 0f, 80f) <= 80f);
+
+            check("UpdateService.IsNewer", UpdateService.IsNewer("1.3.1", "1.3.0"));
+            check("UpdateService not newer", !UpdateService.IsNewer("1.3.0", "1.3.0"));
+
             Console.WriteLine();
             Console.WriteLine((ok) + " passed, " + fails.Count + " failed");
             return fails.Count == 0 ? 0 : 1;

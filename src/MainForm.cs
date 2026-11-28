@@ -211,7 +211,7 @@ namespace MonitorVentoinhas
 
             ToolStripMenuItem diagMenu = new ToolStripMenuItem("Diagnóstico");
             ToolStripMenuItem stressItem = new ToolStripMenuItem("Stress test / validação...");
-            stressItem.Click += delegate { using (DiagnosticsForm df = new DiagnosticsForm(host, delegate { host.Refresh(); })) { df.ShowDialog(this); } };
+            stressItem.Click += delegate { using (DiagnosticsForm df = new DiagnosticsForm(host, delegate { host.Refresh(); }, settings)) { df.ShowDialog(this); } };
             diagMenu.DropDown.Items.Add(stressItem);
             ToolStripMenuItem calibItem = new ToolStripMenuItem("Calibração de ventoinha...");
             calibItem.Click += delegate { using (CalibrationForm cf = new CalibrationForm(channels, delegate { host.Refresh(); })) { cf.ShowDialog(this); } };
@@ -2530,21 +2530,11 @@ namespace MonitorVentoinhas
             try { if (!string.IsNullOrEmpty(foreground)) foreach (var p in System.Diagnostics.Process.GetProcessesByName(foreground)) { try { foregroundPath = p.MainModule.FileName ?? ""; } catch { } finally { p.Dispose(); } if (!string.IsNullOrEmpty(foregroundPath)) break; } } catch { }
             string matchedProfile = null;
             string matchedProcess = null;
-            int bestPriority = int.MinValue;
-
-            if (settings.AppProfiles != null)
+            AppProfileRule matchedRule = ProfileService.MatchRule(settings.AppProfiles, foreground, foregroundPath);
+            if (matchedRule != null)
             {
-                foreach (AppProfileRule rule in settings.AppProfiles)
-                {
-                    if (rule == null || !rule.Enabled || string.IsNullOrEmpty(rule.ProcessName)) continue;
-                    bool nameMatch = !string.IsNullOrEmpty(foreground) && string.Equals(foreground, rule.ProcessName, StringComparison.OrdinalIgnoreCase);
-                    bool pathMatch = !string.IsNullOrEmpty(rule.PathContains) && foregroundPath.IndexOf(rule.PathContains, StringComparison.OrdinalIgnoreCase) >= 0;
-                    if (!nameMatch && !pathMatch) continue;
-                    if (rule.Priority < bestPriority) continue;
-                    bestPriority = rule.Priority;
-                    matchedProfile = string.IsNullOrEmpty(rule.Profile) ? "Desempenho" : rule.Profile;
-                    matchedProcess = foreground ?? rule.ProcessName;
-                }
+                matchedProfile = string.IsNullOrEmpty(matchedRule.Profile) ? "Desempenho" : matchedRule.Profile;
+                matchedProcess = foreground ?? matchedRule.ProcessName;
             }
 
             bool fullscreenGame = false;

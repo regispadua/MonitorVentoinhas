@@ -58,7 +58,7 @@ namespace MonitorVentoinhas
 
     public static class UpdateChecker
     {
-        public const string AppVersion = "1.3.0";
+        public const string AppVersion = "1.4.0";
         public const string AppDate = "28/11/2026";
         public const string AppAuthor = "Regis Padua";
 
@@ -91,7 +91,7 @@ namespace MonitorVentoinhas
         public static bool IsNewer(UpdateInfo info)
         {
             if (info == null || string.IsNullOrEmpty(info.Version)) return false;
-            return ParseVersion(info.Version) > ParseVersion(AppVersion);
+            return UpdateService.IsNewer(info.Version, AppVersion);
         }
 
         /// <summary>Baixa o instalador do GitHub e o executa com elevacao.</summary>

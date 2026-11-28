@@ -1,5 +1,5 @@
 {
-  "Version": "1.3.0",
-  "Url": "https://example.com/releases/MonitorVentoinhas-Setup-1.3.0.exe",
+  "Version": "1.4.0",
+  "Url": "https://example.com/releases/MonitorVentoinhas-Setup-1.4.0.exe",
   "Notes": "Modern SectionCards, clean topbar with real-time status and profile selector, fan table with explicit tachometer states and curve editing shortcuts, synchronized hover and live dragging tooltip on curve, and enriched guide."
 }

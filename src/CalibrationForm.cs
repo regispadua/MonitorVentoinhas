@@ -22,8 +22,8 @@ namespace MonitorVentoinhas
         {
             this.channels = channels;
             this.refreshSensors = refreshSensors;
-            Text = "Calibração de ventoinha";
-            Size = new Size(760, 520);
+            Text = "Calibração avançada de ventoinha";
+            Size = new Size(780, 560);
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Theme.BgForm; ForeColor = Theme.TextPrimary; Font = new Font("Segoe UI", 9f);
 
@@ -49,7 +49,7 @@ namespace MonitorVentoinhas
             if (fanBox.SelectedIndex < 0) return;
             FanChannel ch = channels[fanBox.SelectedIndex];
             if (ch.Control == null) { MessageBox.Show(this, "Este canal não tem controle."); return; }
-            if (MessageBox.Show(this, "A calibração vai alterar a velocidade da ventoinha por alguns minutos. Continuar?", "Calibração", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, "A calibração vai alterar a velocidade da ventoinha (subida e descida) por alguns minutos. Continuar?", "Calibração", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             cancel = false; runBtn.Enabled = false; stopBtn.Enabled = true; resultBox.Clear();
             worker = new Thread(delegate() { RunCalibration(ch); }); worker.IsBackground = true; worker.Start();
         }
@@ -57,41 +57,74 @@ namespace MonitorVentoinhas
         private void RunCalibration(FanChannel ch)
         {
             StringBuilder sb = new StringBuilder();
-            sb.AppendLine("Calibração: " + ch.Title);
+            sb.AppendLine("Calibração avançada: " + ch.Title);
             sb.AppendLine("Início: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             sb.AppendLine();
-            int[] steps = new int[] { 100, 80, 60, 40, 20, 0 };
-            float minResponsive = 101;
-            bool anyResponse = false;
+            int[] up = new int[] { 20, 30, 40, 50, 60, 80, 100 };
+            int[] down = new int[] { 80, 60, 50, 40, 30, 20 };
+            Dictionary<int, float> upRpm = new Dictionary<int, float>();
+            Dictionary<int, float> downRpm = new Dictionary<int, float>();
             try
             {
-                foreach (int pct in steps)
+                sb.AppendLine("Subida:");
+                AppendLine(sb, "Subida:");
+                foreach (int pct in up)
                 {
                     if (cancel) break;
-                    try { ch.Control.SetSoftware(pct); } catch { }
-                    Thread.Sleep(5000);
-                    if (refreshSensors != null) try { if (InvokeRequired) Invoke(refreshSensors); else refreshSensors(); } catch { }
-                    float rpm = ch.Tach != null && ch.Tach.Value.HasValue ? ch.Tach.Value.Value : -1f;
-                    bool responds = rpm > 0;
-                    if (responds) { anyResponse = true; if (pct < minResponsive) minResponsive = pct; }
-                    string line = "PWM " + pct.ToString().PadLeft(3) + "% -> RPM " + (rpm >= 0 ? rpm.ToString("0") : "n/d") + (responds ? " (responde)" : " (sem leitura/resposta)");
-                    sb.AppendLine(line);
-                    try { BeginInvoke((MethodInvoker)delegate { resultBox.AppendText(line + Environment.NewLine); }); } catch { }
+                    float rpm = Measure(ch, pct);
+                    upRpm[pct] = rpm;
+                    AppendLine(sb, "  PWM " + pct.ToString().PadLeft(3) + "% -> " + FmtRpm(rpm));
+                }
+                sb.AppendLine("Descida:");
+                AppendLine(sb, "Descida:");
+                foreach (int pct in down)
+                {
+                    if (cancel) break;
+                    float rpm = Measure(ch, pct);
+                    downRpm[pct] = rpm;
+                    AppendLine(sb, "  PWM " + pct.ToString().PadLeft(3) + "% -> " + FmtRpm(rpm));
                 }
             }
             catch (Exception ex) { sb.AppendLine("Erro: " + ex.Message); }
-            finally
-            {
-                try { ch.Control.SetDefault(); } catch { }
-            }
+            finally { try { ch.Control.SetDefault(); } catch { } }
+
             sb.AppendLine();
-            if (!anyResponse) sb.AppendLine("Resultado: sem resposta de tacômetro/RPM detectada. A ventoinha pode não reportar RPM ou não ser controlável por este canal.");
-            else sb.AppendLine("Resultado: menor PWM com resposta observada: " + minResponsive.ToString("0") + "%. Recomenda-se definir mínimo acima desse ponto se a ventoinha parar.");
+            sb.AppendLine("Análise:");
+            float minResponsive = 101;
+            foreach (var kv in upRpm) if (kv.Value > 0 && kv.Key < minResponsive) minResponsive = kv.Key;
+            if (minResponsive > 100) sb.AppendLine("- Sem resposta de tacômetro detectada. Pode ser ventoinha sem sensor RPM ou canal sem controle efetivo.");
+            else sb.AppendLine("- Menor PWM com resposta (subida): " + minResponsive.ToString("0") + "%. Sugestão: MinPct >= " + Math.Max(0, minResponsive).ToString("0") + "%.");
+
+            float maxHyst = 0; int hystAt = -1;
+            foreach (var kv in upRpm)
+            {
+                float d;
+                if (!downRpm.TryGetValue(kv.Key, out d)) continue;
+                if (kv.Value < 0 || d < 0) continue;
+                float diff = Math.Abs(d - kv.Value);
+                if (diff > maxHyst) { maxHyst = diff; hystAt = kv.Key; }
+            }
+            if (hystAt >= 0) sb.AppendLine("- Histerese máxima observada: " + maxHyst.ToString("0") + " RPM em " + hystAt + "% (diferença subida/descida).");
+            else sb.AppendLine("- Histerese: dados insuficientes.");
+
+            sb.AppendLine("- Curva PWM↔RPM (subida):");
+            foreach (int pct in up) { float r; if (upRpm.TryGetValue(pct, out r)) sb.AppendLine("  " + pct + "% => " + FmtRpm(r)); }
+            sb.AppendLine();
             sb.AppendLine("Fim: " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
             string report = sb.ToString();
             try { BeginInvoke((MethodInvoker)delegate { resultBox.Text = report; runBtn.Enabled = true; stopBtn.Enabled = false; }); } catch { }
         }
 
+        private float Measure(FanChannel ch, int pct)
+        {
+            try { ch.Control.SetSoftware(pct); } catch { }
+            Thread.Sleep(5000);
+            if (refreshSensors != null) try { if (InvokeRequired) Invoke(refreshSensors); else refreshSensors(); } catch { }
+            return ch.Tach != null && ch.Tach.Value.HasValue ? ch.Tach.Value.Value : -1f;
+        }
+
+        private string FmtRpm(float rpm) { return rpm >= 0 ? rpm.ToString("0") + " RPM" : "n/d"; }
+        private void AppendLine(StringBuilder sb, string line) { try { BeginInvoke((MethodInvoker)delegate { resultBox.AppendText(line + Environment.NewLine); }); } catch { } }
         protected override void OnFormClosing(FormClosingEventArgs e) { cancel = true; base.OnFormClosing(e); }
     }
 }
