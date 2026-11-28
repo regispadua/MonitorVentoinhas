@@ -1,0 +1,88 @@
+param(
+    [string]$CertificateThumbprint,
+    [string]$CertificateSubject,
+    [string]$Notes,
+    [switch]$SkipPush
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$iss = Join-Path $root 'installer\MonitorVentoinhas.iss'
+$dist = Join-Path $root 'installer\dist'
+
+function Get-Version {
+    $text = Get-Content -LiteralPath $iss -Raw
+    $m = [regex]::Match($text, '#define\s+MyAppVersion\s+"([0-9.]+)"')
+    if (!$m.Success) { throw 'Nao foi possivel ler MyAppVersion em MonitorVentoinhas.iss.' }
+    return $m.Groups[1].Value
+}
+
+function Find-Iscc {
+    $candidates = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
+        'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
+        'C:\Program Files\Inno Setup 6\ISCC.exe'
+    )
+    foreach ($c in $candidates) { if (Test-Path -LiteralPath $c) { return $c } }
+    $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    throw 'ISCC.exe nao encontrado. Instale o Inno Setup 6.'
+}
+
+$version = Get-Version
+Write-Host "Versao: $version"
+
+& (Join-Path $root 'build.ps1')
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o aplicativo.' }
+
+$iscc = Find-Iscc
+& $iscc $iss
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
+
+$setup = Join-Path $dist ("MonitorVentoinhas-Setup-" + $version + ".exe")
+if (!(Test-Path -LiteralPath $setup)) { throw "Instalador nao encontrado: $setup" }
+
+$signArgs = @{}
+if (![string]::IsNullOrWhiteSpace($CertificateThumbprint)) { $signArgs['Thumbprint'] = $CertificateThumbprint }
+if (![string]::IsNullOrWhiteSpace($CertificateSubject)) { $signArgs['Subject'] = $CertificateSubject }
+if ($signArgs.Count -gt 0) {
+    $signArgs['SetupPath'] = $setup
+    & (Join-Path $root 'installer\sign.ps1') @signArgs
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao assinar o instalador.' }
+} else {
+    Write-Host 'Assinatura ignorada: informe -CertificateThumbprint ou -CertificateSubject.'
+}
+
+$hash = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash
+Write-Host "SHA-256: $hash"
+
+if ([string]::IsNullOrWhiteSpace($Notes)) {
+    $Notes = "Monitor de Ventoinhas $version"
+}
+$Notes = $Notes + "`n`nSHA-256: $hash"
+
+if (!$SkipPush) {
+    Push-Location $root
+    try {
+        git add -A
+        git commit -m "Release v$version" -m "Co-authored-by: OpenBot <335604065+openbotgit[bot]@users.noreply.github.com>"
+        git tag -f "v$version"
+        git push origin master
+        git push origin "v$version" --force
+
+        $releaseExists = $false
+        try { gh release view "v$version" --json tagName | Out-Null; $releaseExists = $true } catch { }
+        if ($releaseExists) {
+            gh release upload "v$version" $setup --clobber
+        } else {
+            gh release create "v$version" $setup --title "v$version" --notes $Notes --latest
+        }
+    }
+    finally {
+        Pop-Location
+    }
+}
+
+Write-Host "Release pronta: v$version"
+Write-Host "Instalador: $setup"
+Write-Host "SHA-256: $hash"

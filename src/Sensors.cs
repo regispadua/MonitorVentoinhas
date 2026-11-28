@@ -16,15 +16,16 @@ namespace MonitorVentoinhas
         public void Open()
         {
             computer = new Computer();
+            // Habilita todas as familias para a aba Sensores listar 100% do hardware.
             computer.IsCpuEnabled = true;
             computer.IsMotherboardEnabled = true;
             computer.IsGpuEnabled = true;
             computer.IsControllerEnabled = true;
-            computer.IsStorageEnabled = false;
+            computer.IsStorageEnabled = true;
             computer.IsMemoryEnabled = true;
-            computer.IsNetworkEnabled = false;
-            computer.IsPsuEnabled = false;
-            computer.IsBatteryEnabled = false;
+            computer.IsNetworkEnabled = true;
+            computer.IsPsuEnabled = true;
+            computer.IsBatteryEnabled = true;
             computer.Open();
             Rebuild();
         }

@@ -58,14 +58,17 @@ foreach ($root in $kitRoots) {
             }
         }
 }
+$usePowerShellSigning = $false
 if (!$signTool) {
     $onPath = Get-Command -Name 'signtool.exe' -ErrorAction SilentlyContinue
     if ($onPath) { $signTool = $onPath.Source }
 }
 if (!$signTool) {
-    Fail 'signtool.exe was not found. Install the Windows SDK (Windows Kits) or add signtool.exe to PATH.'
+    $usePowerShellSigning = $true
+    Write-Step 'signtool.exe nao encontrado; usando Set-AuthenticodeSignature.'
+} else {
+    Write-Step "Using signtool: $signTool"
 }
-Write-Step "Using signtool: $signTool"
 
 $store = Get-ChildItem -LiteralPath 'Cert:\CurrentUser\My' -ErrorAction Stop
 if ($store.Count -eq 0) {
@@ -120,17 +123,25 @@ if (!(Test-Path -LiteralPath $SetupPath)) {
 $setup = (Resolve-Path -LiteralPath $SetupPath).Path
 Write-Step "Signing installer: $setup"
 
-$signArgs = @(
-    'sign',
-    '/sha1', $cert.Thumbprint,
-    '/fd', 'SHA256',
-    '/tr', $TimestampUrl,
-    '/td', 'SHA256',
-    '/v',
-    $setup
-)
-& $signTool @signArgs
-if ($LASTEXITCODE -ne 0) {
-    Fail "signtool.exe failed with exit code $LASTEXITCODE. Check the certificate, the timestamp server and your network connection."
+if ($usePowerShellSigning) {
+    $result = Set-AuthenticodeSignature -LiteralPath $setup -Certificate $cert -TimestampServer $TimestampUrl -HashAlgorithm SHA256
+    if ($result.Status -eq 'HashMismatch' -or $result.Status -eq 'NotSigned') {
+        Fail "Set-AuthenticodeSignature falhou: $($result.StatusMessage)"
+    }
+    Write-Step "Assinatura aplicada (status: $($result.Status))."
+} else {
+    $signArgs = @(
+        'sign',
+        '/sha1', $cert.Thumbprint,
+        '/fd', 'SHA256',
+        '/tr', $TimestampUrl,
+        '/td', 'SHA256',
+        '/v',
+        $setup
+    )
+    & $signTool @signArgs
+    if ($LASTEXITCODE -ne 0) {
+        Fail "signtool.exe failed with exit code $LASTEXITCODE. Check the certificate, the timestamp server and your network connection."
+    }
 }
 Write-Step 'Installer signed and timestamped successfully.'

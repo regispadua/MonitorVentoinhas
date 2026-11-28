@@ -2,6 +2,36 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.1.12]
+
+### Adicionado
+- Atualização automática completa: o app consulta a release mais recente no GitHub, baixa o instalador com barra de progresso e executa a instalação.
+- Verificação de atualização ao iniciar, sem interromper o uso quando já está na versão mais recente.
+- Perfil automático para jogos/apps em tela cheia: aplica "Desempenho" ao entrar e restaura o perfil anterior ao sair.
+- Opção "Perfil automático para jogos" no menu de perfis.
+
+### Alterado
+- O verificador de atualização agora consulta sempre a API de releases do GitHub, sem depender de `update.json`.
+
+## [1.1.11]
+
+### Alterado
+- Aba "Ventoinhas" renomeada para "Principal".
+- Aba "Sensores": habilitadas todas as famílias de hardware (CPU, placa-mãe, GPU, memória, armazenamento, rede, fontes e bateria) para listar 100% dos sensores disponíveis.
+- Ícone da aplicação agora aparece na barra de título, na barra de tarefas e na bandeja (minimizado).
+
+## [1.1.10]
+
+### Alterado
+- Responsividade dos cards: área de cards com rolagem e altura limitada ao espaço disponível, evitando que os últimos cards sumam quando a janela está menor/não maximizada.
+- Aba Ventoinhas: removido o gráfico "Histórico (5 min)" da parte inferior.
+
+## [1.1.9]
+
+- Cards: mantidos apenas CPU, GPU, GPU Hotspot, Memória RAM e HDs (demais removidos).
+- HDs: um card por disco fixo com total, espaço usado e espaço livre.
+- Layout responsivo: altura da área de cards e largura dos cards se ajustam ao tamanho da janela para não sumirem quando não maximizada.
+
 ## [1.1.8]
 
 - Fixed text clipping in the Informações tab: guide descriptions now auto-size to wrapped content.

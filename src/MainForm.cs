@@ -23,6 +23,9 @@ namespace MonitorVentoinhas
         private readonly List<TempSource> tempSources = new List<TempSource>();
 
         private readonly Timer timer = new Timer();
+        private readonly Timer gameTimer = new Timer();
+        private readonly Timer updateTimer = new Timer();
+        private readonly ToolStripMenuItem autoGameItem = new ToolStripMenuItem("Perfil automático para jogos");
         private readonly TableLayoutPanel channelGrid = new TableLayoutPanel();
         private readonly Panel channelScroll = new Panel();
         private readonly FlowLayoutPanel chipsFlow = new FlowLayoutPanel();
@@ -39,10 +42,7 @@ namespace MonitorVentoinhas
         private readonly CheckBox autostartCheck = new CheckBox();
         private readonly NumericUpDown cpuLimitBox = new NumericUpDown();
         private readonly NumericUpDown gpuLimitBox = new NumericUpDown();
-        private readonly Chart historyChart = new Chart();
-        private readonly List<double> histCpu = new List<double>();
-        private readonly List<double> histGpu = new List<double>();
-        private readonly List<double> histRpm = new List<double>();
+
         private readonly TabControl tabs = new TabControl();
         private readonly TreeView sensorTree = new TreeView();
         private readonly ModernButton resetMinMaxBtn = new ModernButton();
@@ -54,7 +54,7 @@ namespace MonitorVentoinhas
         private readonly CheckBox darkCheck = new CheckBox();
         private readonly CheckBox readOnlyCheck = new CheckBox();
         private readonly CheckBox csvCheck = new CheckBox();
-        private readonly SectionCard historyCard = new SectionCard("Histórico (5 min)", "Variação de temperatura e rotação nos últimos 5 minutos.");
+
         private readonly MenuStrip mainMenu = new MenuStrip();
         private readonly ToolStripMenuItem configMenu = new ToolStripMenuItem("⚙ Configuração");
         private readonly ToolStripMenuItem openConfigItem = new ToolStripMenuItem("Abrir configurações...");
@@ -96,16 +96,36 @@ namespace MonitorVentoinhas
         private int tick;
         private bool syncing;
         private bool loading;
+        private bool gameProfileActive;
+        private string profileBeforeGame;
         private readonly bool isAdmin;
 
         /// <summary>Somente leitura tambem quando o programa nao foi aberto como administrador.</summary>
         private bool ReadOnlyEffective { get { return settings.ReadOnlyMode || !isAdmin; } }
 
         private class TempSource { public string Id; public string Text; public ISensor Sensor; }
-        private class TempChip { public Panel Box; public Label TitleLabel; public Label Value; public ISensor Sensor; public List<double> History = new List<double>(); public Panel Spark; public string Unit = "°C"; public string Format = "0"; public float Warn = 70f; public float Hot = 85f; public bool IsMemoryUsage; public long TotalMemoryMb; }
+        private class TempChip { public Panel Box; public Label TitleLabel; public Label Value; public ISensor Sensor; public List<double> History = new List<double>(); public Panel Spark; public string Unit = "°C"; public string Format = "0"; public float Warn = 70f; public float Hot = 85f; public bool IsMemoryUsage; public long TotalMemoryMb; public bool IsDisk; public string DriveRoot; }
         private class ChannelUi { public FanChannel Channel; public Label Rpm; public Label Pct; public DarkTrackBar Slider; public DarkComboBox Mode; public DarkComboBox Temp; public ChannelNameLabel Name; public ModernButton EditCurveBtn; }
 
         public MainForm(bool admin) { isAdmin = admin; BuildUi(); }
+
+        /// <summary>Icone da aplicacao para a barra de titulo, taskbar e bandeja.</summary>
+        private static Icon LoadAppIcon()
+        {
+            try
+            {
+                string path = Path.Combine(Application.StartupPath, "app.ico");
+                if (File.Exists(path)) return new Icon(path);
+            }
+            catch { }
+            try
+            {
+                Icon exeIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                if (exeIcon != null) return exeIcon;
+            }
+            catch { }
+            return SystemIcons.Application;
+        }
 
         private void BuildUi()
         {
@@ -113,6 +133,7 @@ namespace MonitorVentoinhas
             loading = true;
             SuspendLayout();
             Text = "Monitor de Ventoinhas";
+            Icon = LoadAppIcon();
             Font = new Font("Segoe UI", 9f);
             BackColor = Theme.BgForm;
             StartPosition = FormStartPosition.CenterScreen;
@@ -148,6 +169,25 @@ namespace MonitorVentoinhas
                 });
                 profileMenu.DropDown.Items.Add(pItem);
             }
+            profileMenu.DropDown.Items.Add(new ToolStripSeparator());
+            autoGameItem.CheckOnClick = true;
+            autoGameItem.Checked = settings.AutoGameProfile != false;
+            autoGameItem.Click += delegate
+            {
+                settings.AutoGameProfile = autoGameItem.Checked;
+                settings.Save();
+                if (!autoGameItem.Checked && gameProfileActive)
+                {
+                    gameProfileActive = false;
+                    string restore = string.IsNullOrEmpty(profileBeforeGame) ? "Balanceado" : profileBeforeGame;
+                    ApplyProfile(restore);
+                    profileCombo.SelectedItem = restore;
+                }
+                SetStatus(autoGameItem.Checked
+                    ? "Perfil automático para jogos ativado."
+                    : "Perfil automático para jogos desativado.", false);
+            };
+            profileMenu.DropDown.Items.Add(autoGameItem);
             mainMenu.Items.Add(profileMenu);
 
             helpMenu.DropDown.Items.Add(aboutItem);
@@ -191,9 +231,10 @@ namespace MonitorVentoinhas
 
             chipsFlow.Dock = DockStyle.Fill;
             chipsFlow.WrapContents = true;
-            chipsFlow.AutoScroll = false;
+            chipsFlow.AutoScroll = true;
             chipsFlow.Padding = new Padding(0, 0, 160, 0);
             chipsFlow.BackColor = Color.Transparent;
+            chipsFlow.Layout += delegate { AdjustHeaderHeight(); };
 
             statePill.Text = isAdmin ? "MONITORANDO" : "SOMENTE LEITURA";
             statePill.PillColor = isAdmin ? Theme.Good : Theme.Warn;
@@ -226,6 +267,7 @@ namespace MonitorVentoinhas
             headerPanel.Resize += delegate
             {
                 statePill.Location = new Point(headerPanel.ClientSize.Width - 160, isAdmin ? 6 : 34);
+                AdjustHeaderHeight();
             };
 
             biosAllBtn.Text = "Restaurar BIOS (todas)";
@@ -250,6 +292,11 @@ namespace MonitorVentoinhas
                 if (loading || syncing) return;
                 ApplyProfile(profileCombo.SelectedItem != null ? profileCombo.SelectedItem.ToString() : "Balanceado");
             };
+
+            gameTimer.Interval = 3000;
+            gameTimer.Tick += delegate { CheckGameProfile(); };
+            updateTimer.Interval = 15000;
+            updateTimer.Tick += delegate { updateTimer.Stop(); CheckForUpdate(true); };
 
             cpuLimitBox.Minimum = 60; cpuLimitBox.Maximum = 100; cpuLimitBox.Value = 92;
             cpuLimitBox.ValueChanged += delegate
@@ -346,6 +393,7 @@ namespace MonitorVentoinhas
 
             split.Panel1.Controls.Add(fansCard);
             split.Panel1.Controls.Add(headerPanel);
+            split.Panel1.Resize += delegate { AdjustHeaderHeight(); };
 
             SectionCard curveCard = new SectionCard("Curva de Temperatura", "Define como a velocidade da ventoinha responde à temperatura do sensor selecionado.");
             curveCard.Dock = DockStyle.Fill;
@@ -412,100 +460,6 @@ namespace MonitorVentoinhas
             curveCard.Content.Controls.Add(curvePanel);
             curveCard.Content.Controls.Add(topBar);
 
-            historyCard.Dock = DockStyle.Bottom;
-            historyCard.Height = 170;
-
-            historyChart.Dock = DockStyle.Fill;
-            historyChart.BackColor = Theme.ChartBg;
-            ChartArea area = new ChartArea("a");
-            area.AxisX.LabelStyle.ForeColor = Theme.ChartText;
-            area.AxisY.LabelStyle.ForeColor = Theme.ChartText;
-            area.AxisY2.LabelStyle.ForeColor = Theme.ChartText;
-            area.AxisX.MajorGrid.LineColor = Theme.GridLine;
-            area.AxisY.MajorGrid.LineColor = Theme.GridLine;
-            area.AxisY2.MajorGrid.LineColor = Theme.GridLine;
-            area.AxisX.LineColor = Theme.Border;
-            area.AxisY.LineColor = Theme.Border;
-            area.AxisY2.LineColor = Theme.Border;
-            area.AxisY.Title = "°C";
-            area.AxisY2.Title = "rpm";
-            area.AxisY2.Enabled = AxisEnabled.True;
-            area.AxisY.Interval = 30;
-            area.AxisY.Minimum = 0;
-            area.AxisY.Maximum = 120;
-            area.AxisY.LabelStyle.Font = new Font("Segoe UI", 7.5f);
-            area.AxisX.LabelStyle.Font = new Font("Segoe UI", 7.5f);
-            area.AxisY2.LabelStyle.Font = new Font("Segoe UI", 7.5f);
-            area.AxisY.TitleFont = new Font("Segoe UI", 8f, FontStyle.Bold);
-            area.AxisY2.TitleFont = new Font("Segoe UI", 8f, FontStyle.Bold);
-            area.AxisY.LabelAutoFitStyle = LabelAutoFitStyles.None;
-            area.AxisY2.LabelAutoFitStyle = LabelAutoFitStyles.None;
-            historyChart.ChartAreas.Add(area);
-
-            // Hover sincronizado no grafico de historico
-            ToolTip chartTip = new ToolTip();
-            chartTip.InitialDelay = 50;
-            chartTip.ReshowDelay = 50;
-            int lastHoverIndex = -1;
-            historyChart.MouseMove += delegate(object sender, MouseEventArgs e)
-            {
-                try
-                {
-                    if (historyChart.ChartAreas.Count == 0 || histCpu.Count == 0) return;
-                    ChartArea a = historyChart.ChartAreas[0];
-                    double minPx = a.AxisX.ValueToPixelPosition(0);
-                    double maxPx = a.AxisX.ValueToPixelPosition(histCpu.Count);
-                    if (e.X < minPx || e.X > maxPx)
-                    {
-                        chartTip.Hide(historyChart);
-                        lastHoverIndex = -1;
-                        return;
-                    }
-                    int idx = (int)Math.Round(a.AxisX.PixelPositionToValue(e.X));
-                    if (idx < 0 || idx >= histCpu.Count || idx == lastHoverIndex) return;
-                    lastHoverIndex = idx;
-                    int agoSec = (histCpu.Count - 1 - idx) * (settings.IntervalMs / 1000);
-                    string tip = string.Format("{0}s atrás\nCPU: {1:0}°C\nGPU: {2:0}°C\nRPM: {3:0}",
-                        agoSec,
-                        histCpu[idx],
-                        idx < histGpu.Count ? histGpu[idx] : 0,
-                        idx < histRpm.Count ? histRpm[idx] : 0);
-                    chartTip.Show(tip, historyChart, e.X + 12, e.Y + 12, 2000);
-                }
-                catch { }
-            };
-            historyChart.MouseLeave += delegate
-            {
-                chartTip.Hide(historyChart);
-                lastHoverIndex = -1;
-            };
-
-            Series sCpu = new Series("CPU");
-            sCpu.ChartType = SeriesChartType.Line;
-            sCpu.Color = Theme.Accent;
-            sCpu.BorderWidth = 2;
-            Series sGpu = new Series("GPU");
-            sGpu.ChartType = SeriesChartType.Line;
-            sGpu.Color = Theme.Hot;
-            sGpu.BorderWidth = 2;
-            Series sRpm = new Series("RPM");
-            sRpm.ChartType = SeriesChartType.Line;
-            sRpm.Color = Theme.Good;
-            sRpm.BorderWidth = 1;
-            sRpm.YAxisType = AxisType.Secondary;
-            historyChart.Series.Add(sCpu);
-            historyChart.Series.Add(sGpu);
-            historyChart.Series.Add(sRpm);
-
-            Legend leg = new Legend();
-            leg.Docking = Docking.Top;
-            leg.Alignment = StringAlignment.Center;
-            leg.ForeColor = Theme.ChartText;
-            historyChart.Legends.Add(leg);
-
-            historyCard.Content.Controls.Add(historyChart);
-
-            split.Panel2.Controls.Add(historyCard);
             split.Panel2.Controls.Add(curveCard);
 
             tabs.Dock = DockStyle.Fill;
@@ -516,7 +470,7 @@ namespace MonitorVentoinhas
             tabs.Padding = new Point(12, 6);
             tabs.DrawItem += delegate(object sender, DrawItemEventArgs e) { DrawTabHeader(e); };
 
-            TabPage tabFans = new TabPage("Ventoinhas");
+            TabPage tabFans = new TabPage("Principal");
             tabFans.Controls.Add(split);
             tabFans.BackColor = Theme.BgForm;
             tabs.TabPages.Add(tabFans);
@@ -605,18 +559,6 @@ namespace MonitorVentoinhas
             catch { }
         }
 
-        /// <summary>Ajusta a altura do historico conforme a janela.</summary>
-        private void LayoutSidebar()
-        {
-            if (split != null && split.Panel2.ClientSize.Height > 0)
-            {
-                int h = split.Panel2.ClientSize.Height / 3;
-                if (h < 110) h = 110;
-                if (h > 180) h = 180;
-                historyCard.Height = h;
-            }
-        }
-
         private void DrawTabHeader(DrawItemEventArgs e)
         {
             if (e.Index < 0 || e.Index >= tabs.TabPages.Count) return;
@@ -650,13 +592,10 @@ namespace MonitorVentoinhas
                 split.SplitterDistance = Math.Max(200, (int)(split.Height * 0.56));
             }
             catch { }
-            LayoutSidebar();
 
             try
             {
-                string iconPath = Path.Combine(Application.StartupPath, "app.ico");
-                if (File.Exists(iconPath)) trayIcon.Icon = new Icon(iconPath);
-                else trayIcon.Icon = SystemIcons.Application;
+                trayIcon.Icon = Icon;
             }
             catch { trayIcon.Icon = SystemIcons.Application; }
             trayIcon.Text = "Monitor de Ventoinhas";
@@ -668,7 +607,6 @@ namespace MonitorVentoinhas
 
             Resize += delegate
             {
-                LayoutSidebar();
                 if (WindowState == FormWindowState.Minimized)
                 {
                     Hide();
@@ -697,6 +635,8 @@ namespace MonitorVentoinhas
                 timer.Tick += delegate { OnTick(); };
                 timer.Start();
                 OnTick();
+                gameTimer.Start();
+                updateTimer.Start();
             }
             else
             {
@@ -832,22 +772,15 @@ namespace MonitorVentoinhas
 
         private void BuildChips()
         {
+            chips.Clear();
             chipsFlow.Controls.Clear();
-            AddChipIfFound("CPU (pacote)", "CPU Package");
-            AddChipIfFound("CPU (núcleo máx)", "Core Max");
-            AddChipIfFound("GPU", "GPU Core");
-            AddChipIfFound("GPU hotspot", "GPU Hot Spot");
 
-            int boardCount = 0;
-            foreach (TempSource ts in tempSources)
-            {
-                if (boardCount >= 4) break;
-                if (ts.Sensor.Name.StartsWith("Temperature", StringComparison.OrdinalIgnoreCase))
-                {
-                    boardCount++;
-                    AddChip("Placa #" + boardCount.ToString(), ts.Sensor);
-                }
-            }
+            if (!AddChipIfFound("CPU", "CPU Package"))
+                if (!AddChipIfFound("CPU", "Core Max"))
+                    AddChipIfFound("CPU", "Core Average");
+            AddChipIfFound("GPU", "GPU Core");
+            if (!AddChipIfFound("GPU Hotspot", "GPU Hot Spot"))
+                AddChipIfFound("GPU Hotspot", "GPU Hotspot");
 
             // memoria: card unico com total e consumo
             long smbiosTotalMb = 0;
@@ -876,18 +809,87 @@ namespace MonitorVentoinhas
             {
                 AddStaticChip("Memória RAM", (memTotalMb / 1024).ToString() + " GB Total");
             }
+
+            BuildDiskChips();
+            AdjustHeaderHeight();
         }
 
-        private void AddChipIfFound(string title, string sensorName)
+        private void BuildDiskChips()
+        {
+            try
+            {
+                DriveInfo[] drives = DriveInfo.GetDrives();
+                foreach (DriveInfo d in drives)
+                {
+                    try
+                    {
+                        if (d.DriveType != DriveType.Fixed) continue;
+                        if (!d.IsReady) continue;
+                        string root = d.Name;
+                        string label = root.TrimEnd('\\');
+                        AddDiskChip(label, root);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+
+        private TempChip AddDiskChip(string title, string driveRoot)
+        {
+            TempChip chip = new TempChip();
+            chip.IsDisk = true;
+            chip.DriveRoot = driveRoot;
+            chip.Unit = "%";
+            chip.Warn = 80f;
+            chip.Hot = 90f;
+
+            CardPanel box = new CardPanel();
+            box.Size = new Size(230, 78);
+            box.Margin = new Padding(0, 0, 10, 8);
+            box.LeftAccent = true;
+            box.AccentColor = Theme.Accent;
+            box.BackColor = Theme.BgCard;
+
+            Label titleLabel = new Label();
+            titleLabel.Text = "HD " + title;
+            titleLabel.ForeColor = Theme.TextSecondary;
+            titleLabel.Font = new Font("Segoe UI", 8f);
+            titleLabel.AutoSize = false;
+            titleLabel.Location = new Point(10, 6);
+            titleLabel.Size = new Size(210, 16);
+
+            Label valueLabel = new Label();
+            valueLabel.Text = "—";
+            valueLabel.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
+            valueLabel.ForeColor = Theme.TextPrimary;
+            valueLabel.AutoSize = false;
+            valueLabel.Location = new Point(8, 22);
+            valueLabel.Size = new Size(214, 50);
+
+            tips.SetToolTip(box, "Disco " + title + ": total, espaço consumido e disponível.");
+
+            box.Controls.Add(titleLabel);
+            box.Controls.Add(valueLabel);
+            chip.Box = box;
+            chip.TitleLabel = titleLabel;
+            chip.Value = valueLabel;
+            chips.Add(chip);
+            chipsFlow.Controls.Add(box);
+            return chip;
+        }
+
+        private bool AddChipIfFound(string title, string sensorName)
         {
             foreach (TempSource ts in tempSources)
             {
                 if (ts.Sensor.Name == sensorName)
                 {
                     AddChip(title, ts.Sensor);
-                    return;
+                    return true;
                 }
             }
+            return false;
         }
 
         private TempChip AddChip(string title, ISensor sensor)
@@ -1509,14 +1511,6 @@ namespace MonitorVentoinhas
 
                 float? cpuH = cpuTempSensor != null ? cpuTempSensor.Value : null;
                 float? gpuH = gpuTempSensor != null ? gpuTempSensor.Value : null;
-                histCpu.Add(cpuH.HasValue ? cpuH.Value : 0);
-                histGpu.Add(gpuH.HasValue ? gpuH.Value : 0);
-                float rpm0 = 0;
-                if (channels.Count > 0 && channels[0].Tach != null && channels[0].Tach.Value.HasValue)
-                    rpm0 = channels[0].Tach.Value.Value;
-                histRpm.Add(rpm0);
-                if (histCpu.Count > 300) { histCpu.RemoveAt(0); histGpu.RemoveAt(0); histRpm.RemoveAt(0); }
-                UpdateChart();
 
                 if (settings.CsvLogging && (tick % 5) == 0)
                 {
@@ -1569,6 +1563,12 @@ namespace MonitorVentoinhas
         {
             foreach (TempChip chip in chips)
             {
+                if (chip.IsDisk)
+                {
+                    UpdateDiskChip(chip);
+                    continue;
+                }
+                if (chip.Sensor == null) continue;
                 float? v = chip.Sensor.Value;
                 if (!v.HasValue)
                 {
@@ -1594,6 +1594,66 @@ namespace MonitorVentoinhas
                 if (chip.History.Count > 60) chip.History.RemoveAt(0);
                 if (chip.Spark != null) chip.Spark.Invalidate();
             }
+        }
+
+        private void UpdateDiskChip(TempChip chip)
+        {
+            try
+            {
+                DriveInfo d = new DriveInfo(chip.DriveRoot);
+                if (!d.IsReady)
+                {
+                    if (chip.Value.Text != "—") chip.Value.Text = "—";
+                    return;
+                }
+                double totalGb = d.TotalSize / (1024.0 * 1024.0 * 1024.0);
+                double freeGb = d.AvailableFreeSpace / (1024.0 * 1024.0 * 1024.0);
+                double usedGb = totalGb - freeGb;
+                double usedPct = totalGb > 0 ? (usedGb / totalGb * 100.0) : 0;
+                string text = "Total: " + totalGb.ToString("0.#") + " GB  |  Usado: " + usedGb.ToString("0.#") + " GB\nLivre: " + freeGb.ToString("0.#") + " GB";
+                if (chip.Value.Text != text) chip.Value.Text = text;
+                if (usedPct >= chip.Hot) chip.Value.ForeColor = Theme.Hot;
+                else if (usedPct >= chip.Warn) chip.Value.ForeColor = Theme.Warn;
+                else chip.Value.ForeColor = Theme.Good;
+            }
+            catch
+            {
+                if (chip.Value.Text != "—") chip.Value.Text = "—";
+            }
+        }
+
+        private void AdjustHeaderHeight()
+        {
+            if (headerPanel == null || chipsFlow == null) return;
+            int minH = isAdmin ? 84 : 112;
+            int w = chipsFlow.ClientSize.Width;
+            if (w <= 0) w = headerPanel.ClientSize.Width - headerPanel.Padding.Horizontal;
+            if (w <= 0) return;
+            int avail = Math.Max(150, w - chipsFlow.Padding.Left - chipsFlow.Padding.Right - 10);
+            foreach (Control c in chipsFlow.Controls)
+            {
+                int desired = c.Height >= 74 ? 230 : 175;
+                int cw = Math.Min(desired, avail);
+                if (c.Width != cw) c.Width = cw;
+                foreach (Control child in c.Controls)
+                {
+                    if (child is Label) { child.Width = Math.Max(60, cw - 20); }
+                    else if (child is Panel) { child.Width = Math.Max(60, cw - 20); }
+                }
+            }
+            int needed = chipsFlow.GetPreferredSize(new Size(w, 0)).Height;
+            needed += headerPanel.Padding.Vertical + (adminWarning.Visible ? adminWarning.Height : 0);
+            int h = Math.Max(minH, needed);
+            if (split != null)
+            {
+                int panel1H = split.Panel1.ClientSize.Height;
+                if (panel1H > 0)
+                {
+                    int maxH = Math.Max(minH, panel1H - 140);
+                    h = Math.Min(h, maxH);
+                }
+            }
+            if (headerPanel.Height != h) headerPanel.Height = h;
         }
 
         private float? TempValue(string id)
@@ -2040,10 +2100,31 @@ namespace MonitorVentoinhas
 
         private void CheckForUpdate()
         {
+            CheckForUpdate(false);
+        }
+
+        private void CheckForUpdate(bool silent)
+        {
+            if (silent)
+            {
+                // Verificacao de inicializacao em segundo plano para nao travar a janela.
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    UpdateInfo found = UpdateChecker.Check();
+                    if (found == null || !UpdateChecker.IsNewer(found)) return;
+                    try
+                    {
+                        BeginInvoke((MethodInvoker)delegate { ShowUpdatePrompt(found); });
+                    }
+                    catch { }
+                });
+                return;
+            }
+
             UpdateInfo info = UpdateChecker.Check();
             if (info == null)
             {
-                SetStatus("Nenhuma fonte de atualização configurada.", false);
+                SetStatus("Não foi possível consultar o GitHub. Verifique a conexão.", true);
                 return;
             }
             if (!UpdateChecker.IsNewer(info))
@@ -2051,17 +2132,36 @@ namespace MonitorVentoinhas
                 SetStatus("Você já está na versão mais recente (" + UpdateChecker.AppVersion + ").", false);
                 return;
             }
-            string msg = "Nova versão " + info.Version + " disponível.\n\n" + info.Notes + "\n\nAbrir página de download?";
-            if (MessageBox.Show(this, msg, "Atualização", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
-            string url = info.Url;
-            if (url == null || (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-                               !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+            ShowUpdatePrompt(info);
+        }
+
+        private void ShowUpdatePrompt(UpdateInfo info)
+        {
+            if (info == null || IsDisposed) return;
+
+            if (string.IsNullOrEmpty(info.DownloadUrl))
             {
-                SetStatus("URL de atualização inválida.", true);
+                string pageMsg = "Nova versão " + info.Version + " disponível no GitHub.\n\n"
+                    + info.Notes + "\n\nAbrir a página da release?";
+                if (MessageBox.Show(this, pageMsg, "Atualização", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+                try { System.Diagnostics.Process.Start(info.Url); }
+                catch (Exception ex) { SetStatus("Falha ao abrir a página: " + ex.Message, true); }
                 return;
             }
-            try { System.Diagnostics.Process.Start(url); }
-            catch (Exception ex) { SetStatus("Falha ao abrir a URL: " + ex.Message, true); }
+
+            string msg = "Nova versão " + info.Version + " disponível no GitHub.\n\n"
+                + info.Notes + "\n\nBaixar e instalar agora?";
+            if (MessageBox.Show(this, msg, "Atualização", MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
+
+            if (UpdateChecker.DownloadAndInstall(info, this))
+            {
+                SetStatus("Instalador iniciado. O aplicativo será fechado.", false);
+                Close();
+            }
+            else
+            {
+                SetStatus("Não foi possível baixar ou iniciar o instalador.", true);
+            }
         }
 
         private void ShowAbout()
@@ -2119,6 +2219,34 @@ namespace MonitorVentoinhas
             if (statePill.PillColor != color) statePill.PillColor = color;
         }
 
+        private void CheckGameProfile()
+        {
+            if (settings.AutoGameProfile == false || ReadOnlyEffective || loading || syncing) return;
+
+            string processName;
+            bool game = GameWatcher.IsFullscreenForeground(out processName);
+            if (game && !gameProfileActive)
+            {
+                profileBeforeGame = profileCombo.SelectedItem != null
+                    ? profileCombo.SelectedItem.ToString()
+                    : settings.Profile;
+                gameProfileActive = true;
+                ApplyProfile("Desempenho");
+                if (profileCombo.SelectedItem == null || profileCombo.SelectedItem.ToString() != "Desempenho")
+                    profileCombo.SelectedItem = "Desempenho";
+                SetStatus("Jogo detectado (" + processName + "): perfil Desempenho aplicado.", false);
+            }
+            else if (!game && gameProfileActive)
+            {
+                gameProfileActive = false;
+                string restore = string.IsNullOrEmpty(profileBeforeGame) ? "Balanceado" : profileBeforeGame;
+                ApplyProfile(restore);
+                if (profileCombo.SelectedItem == null || profileCombo.SelectedItem.ToString() != restore)
+                    profileCombo.SelectedItem = restore;
+                SetStatus("Jogo encerrado: perfil " + restore + " restaurado.", false);
+            }
+        }
+
         private void ApplyProfile(string name)
         {
             if (loading || syncing) return;
@@ -2172,6 +2300,7 @@ namespace MonitorVentoinhas
             darkCheck.Checked = settings.DarkMode;
             readOnlyCheck.Checked = ReadOnlyEffective;
             csvCheck.Checked = settings.CsvLogging;
+            autoGameItem.Checked = settings.AutoGameProfile != false;
             alertEnabledCheck.Checked = false;
             foreach (AlertRule rule in settings.Alerts)
             {
@@ -2227,46 +2356,6 @@ namespace MonitorVentoinhas
             if (editing != null) curvePanel.Points = editing.Curve;
             ApplyReadOnly();
             ApplyTheme();
-        }
-
-        private void UpdateChart()
-        {
-            if (historyChart.Series.Count < 3 || historyChart.ChartAreas.Count == 0) return;
-            Series sCpu = historyChart.Series[0];
-            Series sGpu = historyChart.Series[1];
-            Series sRpm = historyChart.Series[2];
-            sCpu.Points.Clear();
-            sGpu.Points.Clear();
-            sRpm.Points.Clear();
-            double cpuMin = 999, cpuMax = 0;
-            double gpuMin = 999, gpuMax = 0;
-            double rpmMax = 0;
-            for (int i = 0; i < histCpu.Count; i++)
-            {
-                sCpu.Points.AddXY(i, histCpu[i]);
-                sGpu.Points.AddXY(i, histGpu[i]);
-                sRpm.Points.AddXY(i, histRpm[i]);
-                if (histCpu[i] > cpuMax) cpuMax = histCpu[i];
-                if (histCpu[i] > 0 && histCpu[i] < cpuMin) cpuMin = histCpu[i];
-                if (i < histGpu.Count)
-                {
-                    if (histGpu[i] > gpuMax) gpuMax = histGpu[i];
-                    if (histGpu[i] > 0 && histGpu[i] < gpuMin) gpuMin = histGpu[i];
-                }
-                if (i < histRpm.Count && histRpm[i] > rpmMax) rpmMax = histRpm[i];
-            }
-            if (histCpu.Count > 1)
-            {
-                historyChart.ChartAreas[0].AxisX.Minimum = 0;
-                historyChart.ChartAreas[0].AxisX.Maximum = histCpu.Count;
-            }
-            if (histCpu.Count > 0 && cpuMax > 0)
-            {
-                historyCard.StatsText = string.Format("Picos (5 min): CPU {0:0}-{1:0}°C  ·  GPU {2:0}-{3:0}°C  ·  RPM máx {4:0}",
-                    cpuMin < 900 ? cpuMin : 0, cpuMax,
-                    gpuMin < 900 ? gpuMin : 0, gpuMax,
-                    rpmMax);
-            }
         }
 
         private void ApplyTheme()
@@ -2326,6 +2415,7 @@ namespace MonitorVentoinhas
             settings.CsvLogging = csvCheck.Checked;
             if (settings.Alerts == null) settings.Alerts = new List<AlertRule>();
             settings.Profile = profileCombo.SelectedItem != null ? profileCombo.SelectedItem.ToString() : "Balanceado";
+            settings.AutoGameProfile = autoGameItem.Checked;
             settings.Save();
         }
 
@@ -2334,6 +2424,8 @@ namespace MonitorVentoinhas
             try
             {
                 timer.Stop();
+                gameTimer.Stop();
+                updateTimer.Stop();
                 SaveSettings();
                 foreach (FanChannel ch in channels)
                 {

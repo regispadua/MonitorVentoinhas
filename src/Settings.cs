@@ -48,6 +48,7 @@ namespace MonitorVentoinhas
         [DataMember(Order = 9)] public bool ReadOnlyMode = false;
         [DataMember(Order = 10)] public bool CsvLogging = false;
         [DataMember(Order = 11)] public List<AlertRule> Alerts = new List<AlertRule>();
+        [DataMember(Order = 12)] public bool? AutoGameProfile;
 
         public AppSettings() { }
 
@@ -80,6 +81,7 @@ namespace MonitorVentoinhas
                     if (string.IsNullOrEmpty(s.Profile)) s.Profile = "Balanceado";
                     if (s.Channels == null) s.Channels = new List<ChannelDto>();
                     if (s.Alerts == null) s.Alerts = new List<AlertRule>();
+                    if (!s.AutoGameProfile.HasValue) s.AutoGameProfile = true;
                     return s;
                 }
             }

@@ -1,0 +1,21 @@
+[
+  {
+    "recordedAt": "2026-11-28T12:00:00-03:00",
+    "repo": "regispadua/MonitorVentoinhas",
+    "releaseLatest": "v1.1.8",
+    "stars": 0,
+    "forks": 0,
+    "watchers": 0,
+    "openIssues": 0,
+    "downloads": {
+      "total": 3,
+      "byRelease": [
+        {
+          "tag": "v1.1.8",
+          "name": "MonitorVentoinhas-Setup-1.1.8.exe",
+          "downloads": 3
+        }
+      ]
+    }
+  }
+]

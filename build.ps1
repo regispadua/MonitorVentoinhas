@@ -26,6 +26,7 @@ $dlls = @(
 # biblioteca de graficos (Framework, nao do LibreHardwareMonitor)
 $chartDll = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\System.Windows.Forms.DataVisualization.dll'
 if (Test-Path $chartDll) { Copy-Item $chartDll $app -Force }
+Copy-Item (Join-Path $root 'installer\app.ico') $app -Force
 foreach ($d in $dlls) {
     Copy-Item (Join-Path $lib $d) $app -Force
 }
