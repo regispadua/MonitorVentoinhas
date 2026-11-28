@@ -2,6 +2,18 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.2.0]
+
+### Adicionado
+- Menu **Diagnóstico** com stress test/validação para CPU, Memória RAM, Armazenamento e GPU (monitoramento), com duração/limites configuráveis, progresso e relatório de achados com sugestões.
+- **Relatório de saúde** em HTML com temperaturas, ventoinhas, alertas e status.
+- **Perfis por aplicativo/processo**: aplica perfil configurado quando o processo fica em primeiro plano e restaura ao sair.
+- **Notificações de alerta**: balão na bandeja e som quando um alerta é acionado (opção no menu Configuração).
+- **Histórico longo**: gravação opcional em CSV diário, retenção configurável e visualização por período em gráfico.
+- **Overlay em jogo (OSD)**: janela flutuante sempre visível com CPU/GPU/RPM.
+- **Fonte composta de temperatura**: `máx(CPU,GPU)` e `máx(CPU,GPU,Hotspot)` para curvas de ventoinha.
+- **Lembrete de manutenção preventiva**: aviso por intervalo configurado e registro da última manutenção.
+
 ## [1.1.13]
 
 ### Alterado

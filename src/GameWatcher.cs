@@ -62,6 +62,23 @@ namespace MonitorVentoinhas
             }
         }
 
+        public static string GetForegroundProcessName()
+        {
+            try
+            {
+                IntPtr handle = GetForegroundWindow();
+                if (handle == IntPtr.Zero) return null;
+                uint pid;
+                GetWindowThreadProcessId(handle, out pid);
+                if (pid == 0) return null;
+                using (Process p = Process.GetProcessById((int)pid))
+                {
+                    return p.ProcessName;
+                }
+            }
+            catch { return null; }
+        }
+
         private static bool IsIgnored(string name)
         {
             if (string.IsNullOrEmpty(name)) return true;

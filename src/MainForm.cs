@@ -26,6 +26,7 @@ namespace MonitorVentoinhas
         private readonly Timer gameTimer = new Timer();
         private readonly Timer updateTimer = new Timer();
         private readonly ToolStripMenuItem autoGameItem = new ToolStripMenuItem("Perfil automático para jogos");
+        private readonly ToolStripMenuItem notifyAlertsItem = new ToolStripMenuItem("Notificações de alerta");
         private readonly TableLayoutPanel channelGrid = new TableLayoutPanel();
         private readonly Panel channelScroll = new Panel();
         private readonly FlowLayoutPanel chipsFlow = new FlowLayoutPanel();
@@ -94,6 +95,8 @@ namespace MonitorVentoinhas
         private ISensor selectedSensor;
         private AppSettings settings = new AppSettings();
         private int tick;
+        private DateTime lastHistoryWrite = DateTime.MinValue;
+        private OsdForm osdForm;
         private bool syncing;
         private bool loading;
         private bool gameProfileActive;
@@ -156,6 +159,11 @@ namespace MonitorVentoinhas
             configMenu.DropDown.Items.Add(exportProfileItem);
             configMenu.DropDown.Items.Add(importProfileItem);
             configMenu.DropDown.Items.Add(checkUpdateItem);
+            configMenu.DropDown.Items.Add(new ToolStripSeparator());
+            notifyAlertsItem.CheckOnClick = true;
+            notifyAlertsItem.Checked = settings.NotifyAlerts;
+            notifyAlertsItem.Click += delegate { settings.NotifyAlerts = notifyAlertsItem.Checked; settings.Save(); };
+            configMenu.DropDown.Items.Add(notifyAlertsItem);
             mainMenu.Items.Add(configMenu);
 
             ToolStripMenuItem profileMenu = new ToolStripMenuItem("Perfil: Balanceado");
@@ -188,7 +196,31 @@ namespace MonitorVentoinhas
                     : "Perfil automático para jogos desativado.", false);
             };
             profileMenu.DropDown.Items.Add(autoGameItem);
+            ToolStripMenuItem appProfilesItem = new ToolStripMenuItem("Perfis por aplicativo...");
+            appProfilesItem.Click += delegate { using (AppProfilesForm f = new AppProfilesForm(settings)) { f.ShowDialog(this); settings.Save(); } };
+            profileMenu.DropDown.Items.Add(appProfilesItem);
             mainMenu.Items.Add(profileMenu);
+
+            ToolStripMenuItem diagMenu = new ToolStripMenuItem("Diagnóstico");
+            ToolStripMenuItem stressItem = new ToolStripMenuItem("Stress test / validação...");
+            stressItem.Click += delegate { using (DiagnosticsForm df = new DiagnosticsForm(host, delegate { host.Refresh(); })) { df.ShowDialog(this); } };
+            diagMenu.DropDown.Items.Add(stressItem);
+            ToolStripMenuItem historyItem = new ToolStripMenuItem("Histórico longo...");
+            historyItem.Click += delegate { using (HistoryForm hf = new HistoryForm(settings)) { hf.ShowDialog(this); } };
+            diagMenu.DropDown.Items.Add(historyItem);
+            ToolStripMenuItem reportItem = new ToolStripMenuItem("Relatório de saúde...");
+            reportItem.Click += delegate { GenerateHealthReport(); };
+            diagMenu.DropDown.Items.Add(reportItem);
+            diagMenu.DropDown.Items.Add(new ToolStripSeparator());
+            ToolStripMenuItem osdItem = new ToolStripMenuItem("Overlay em jogo (OSD)");
+            osdItem.CheckOnClick = true;
+            osdItem.Checked = settings.OsdEnabled;
+            osdItem.Click += delegate { settings.OsdEnabled = osdItem.Checked; settings.Save(); ToggleOsd(); };
+            diagMenu.DropDown.Items.Add(osdItem);
+            ToolStripMenuItem maintItem = new ToolStripMenuItem("Lembrete de manutenção...");
+            maintItem.Click += delegate { ShowMaintenanceReminder(true); };
+            diagMenu.DropDown.Items.Add(maintItem);
+            mainMenu.Items.Add(diagMenu);
 
             helpMenu.DropDown.Items.Add(aboutItem);
             mainMenu.Items.Add(helpMenu);
@@ -642,6 +674,9 @@ namespace MonitorVentoinhas
                 SetStatus("Não foi possível ler os sensores. Verifique o PawnIO e as permissões.", true);
             }
             updateTimer.Start();
+            ToggleOsd();
+            HistoryStore.Prune(settings);
+            ShowMaintenanceReminder(false);
         }
 
         private void Discover()
@@ -668,6 +703,8 @@ namespace MonitorVentoinhas
                     if (s.Name == "GPU Core") gpuTempSensor = s;
                 }
             }
+
+            AddCompositeTempSources();
 
             foreach (IHardware hw in host.Hardware)
             {
@@ -1526,6 +1563,18 @@ namespace MonitorVentoinhas
                     }
                 }
 
+                if (settings.HistoryEnabled && (DateTime.Now - lastHistoryWrite).TotalSeconds >= 60)
+                {
+                    float cpuV = cpuH.HasValue ? cpuH.Value : 0f;
+                    float gpuV = gpuH.HasValue ? gpuH.Value : 0f;
+                    float maxRpm = 0f;
+                    foreach (FanChannel ch in channels)
+                        if (ch.Tach != null && ch.Tach.Value.HasValue && ch.Tach.Value.Value > maxRpm) maxRpm = ch.Tach.Value.Value;
+                    HistoryStore.Append(settings, cpuV, gpuV, maxRpm);
+                    lastHistoryWrite = DateTime.Now;
+                    if ((tick % 3600) == 0) HistoryStore.Prune(settings);
+                }
+
                 string tt = "Monitor de Ventoinhas";
                 if (cpuH.HasValue) tt += "  CPU " + cpuH.Value.ToString("0") + " C";
                 if (gpuH.HasValue) tt += "  GPU " + gpuH.Value.ToString("0") + " C";
@@ -1656,12 +1705,43 @@ namespace MonitorVentoinhas
             if (headerPanel.Height != h) headerPanel.Height = h;
         }
 
+        private void AddCompositeTempSources()
+        {
+            TempSource maxCpuGpu = new TempSource();
+            maxCpuGpu.Id = "composite:max_cpu_gpu";
+            maxCpuGpu.Text = "Composto: máx(CPU, GPU)";
+            maxCpuGpu.Sensor = null;
+            tempSources.Add(maxCpuGpu);
+
+            TempSource maxAll = new TempSource();
+            maxAll.Id = "composite:max_cpu_gpu_hotspot";
+            maxAll.Text = "Composto: máx(CPU, GPU, Hotspot)";
+            maxAll.Sensor = null;
+            tempSources.Add(maxAll);
+        }
+
         private float? TempValue(string id)
         {
             if (id == null) return null;
+            if (id.StartsWith("composite:", StringComparison.OrdinalIgnoreCase))
+            {
+                float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
+                float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
+                float? hot = null;
+                foreach (TempSource ts in tempSources)
+                {
+                    if (ts.Sensor != null && ts.Text != null && ts.Text.IndexOf("Hotspot", StringComparison.OrdinalIgnoreCase) >= 0)
+                    { hot = ts.Sensor.Value; break; }
+                }
+                float? max = null;
+                Action<float?> consider = delegate(float? v) { if (v.HasValue && (!max.HasValue || v.Value > max.Value)) max = v; };
+                consider(cpu); consider(gpu);
+                if (id.IndexOf("hotspot", StringComparison.OrdinalIgnoreCase) >= 0) consider(hot);
+                return max;
+            }
             foreach (TempSource ts in tempSources)
             {
-                if (ts.Id == id) return ts.Sensor.Value;
+                if (ts.Id == id) return ts.Sensor != null ? ts.Sensor.Value : (float?)null;
             }
             return null;
         }
@@ -2005,9 +2085,16 @@ namespace MonitorVentoinhas
                         ? "ALERTA: " + label + " atingiu " + value.ToString("0.#") + " " + rule.Unit + " (limite " + rule.Limit.ToString("0.#") + ")"
                         : "Normalizado: " + label + " voltou a " + value.ToString("0.#") + " " + rule.Unit;
                     SetStatus(msg, eventName == "ALTO");
-                    try { trayIcon.ShowBalloonTip(3500, "Monitor de Ventoinhas", msg,
-                        eventName == "ALTO" ? ToolTipIcon.Warning : ToolTipIcon.Info); }
-                    catch { }
+                    if (settings.NotifyAlerts)
+                    {
+                        try
+                        {
+                            trayIcon.ShowBalloonTip(3500, "Monitor de Ventoinhas", msg,
+                                eventName == "ALTO" ? ToolTipIcon.Warning : ToolTipIcon.Info);
+                            if (eventName == "ALTO") System.Media.SystemSounds.Exclamation.Play();
+                        }
+                        catch { }
+                    }
                     if (settings.CsvLogging)
                     {
                         string csv = Path.Combine(
@@ -2168,6 +2255,102 @@ namespace MonitorVentoinhas
             }
         }
 
+        private void ToggleOsd()
+        {
+            try
+            {
+                if (settings.OsdEnabled)
+                {
+                    if (osdForm == null || osdForm.IsDisposed)
+                    {
+                        osdForm = new OsdForm(delegate()
+                        {
+                            float? cpu = cpuTempSensor != null ? cpuTempSensor.Value : null;
+                            float? gpu = gpuTempSensor != null ? gpuTempSensor.Value : null;
+                            float rpm = 0f;
+                            foreach (FanChannel ch in channels) if (ch.Tach != null && ch.Tach.Value.HasValue && ch.Tach.Value.Value > rpm) rpm = ch.Tach.Value.Value;
+                            return "CPU: " + (cpu.HasValue ? cpu.Value.ToString("0") + " C" : "n/d") +
+                                   "\nGPU: " + (gpu.HasValue ? gpu.Value.ToString("0") + " C" : "n/d") +
+                                   "\nFAN: " + (rpm > 0 ? rpm.ToString("0") + " RPM" : "n/d");
+                        });
+                    }
+                    if (!osdForm.Visible) osdForm.Show();
+                }
+                else
+                {
+                    if (osdForm != null && !osdForm.IsDisposed) osdForm.Hide();
+                }
+            }
+            catch { }
+        }
+
+        private void GenerateHealthReport()
+        {
+            try
+            {
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("<html><head><meta charset='utf-8'><title>Relatório de Saúde</title>");
+                sb.AppendLine("<style>body{font-family:Segoe UI,Arial;margin:24px;background:#111;color:#eee} .ok{color:#4caf50}.warn{color:#ff9800}.bad{color:#f44336} table{border-collapse:collapse;width:100%;margin:12px 0} td,th{border:1px solid #444;padding:6px;text-align:left}</style></head><body>");
+                sb.AppendLine("<h1>Relatório de Saúde - Monitor de Ventoinhas</h1>");
+                sb.AppendLine("<p>Gerado em " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " - Versão " + UpdateChecker.AppVersion + "</p>");
+                sb.AppendLine("<h2>Temperaturas atuais</h2><table><tr><th>Sensor</th><th>Valor</th></tr>");
+                if (cpuTempSensor != null && cpuTempSensor.Value.HasValue) sb.AppendLine("<tr><td>CPU</td><td>" + cpuTempSensor.Value.Value.ToString("0.#") + " °C</td></tr>");
+                if (gpuTempSensor != null && gpuTempSensor.Value.HasValue) sb.AppendLine("<tr><td>GPU</td><td>" + gpuTempSensor.Value.Value.ToString("0.#") + " °C</td></tr>");
+                sb.AppendLine("</table>");
+                sb.AppendLine("<h2>Ventoinhas</h2><table><tr><th>Ventoinha</th><th>Modo</th><th>RPM</th><th>Status</th></tr>");
+                foreach (FanChannel ch in channels)
+                {
+                    string rpm = (ch.Tach != null && ch.Tach.Value.HasValue) ? ch.Tach.Value.Value.ToString("0") + " RPM" : "n/d";
+                    string st = ch.Responsive ? "OK" : "Sem resposta";
+                    string cls = ch.Responsive ? "ok" : "warn";
+                    sb.AppendLine("<tr><td>" + (ch.Title ?? "").Replace("&","&amp;").Replace("<","&lt;").Replace(">","&gt;") + "</td><td>" + ch.Mode + "</td><td>" + rpm + "</td><td class='" + cls + "'>" + st + "</td></tr>");
+                }
+                sb.AppendLine("</table>");
+                sb.AppendLine("<h2>Alertas configurados</h2><table><tr><th>Sensor</th><th>Limite</th><th>Ativo</th></tr>");
+                if (settings.Alerts != null)
+                foreach (AlertRule rule in settings.Alerts)
+                {
+                    if (rule == null) continue;
+                    sb.AppendLine("<tr><td>" + (rule.Name ?? rule.SensorId ?? "").Replace("&","&amp;").Replace("<","&lt;").Replace(">","&gt;") + "</td><td>" + rule.Limit.ToString("0.#") + " " + (rule.Unit ?? "") + "</td><td>" + (rule.Enabled ? "Sim" : "Não") + "</td></tr>");
+                }
+                sb.AppendLine("</table>");
+                sb.AppendLine("<p><em>Para diagnóstico completo, use Diagnóstico &gt; Stress test / validação.</em></p>");
+                sb.AppendLine("</body></html>");
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MonitorVentoinhas");
+                Directory.CreateDirectory(dir);
+                string file = Path.Combine(dir, "relatorio-saude.html");
+                File.WriteAllText(file, sb.ToString(), Encoding.UTF8);
+                System.Diagnostics.Process.Start(file);
+                SetStatus("Relatório de saúde gerado.", false);
+            }
+            catch (Exception ex) { SetStatus("Falha ao gerar relatório: " + ex.Message, true); }
+        }
+
+        private void ShowMaintenanceReminder(bool forceShow)
+        {
+            try
+            {
+                DateTime last = DateTime.MinValue;
+                if (!string.IsNullOrEmpty(settings.LastMaintenanceDate))
+                    DateTime.TryParse(settings.LastMaintenanceDate, out last);
+                int days = Math.Max(1, settings.MaintenanceIntervalDays);
+                bool due = (DateTime.Now - last).TotalDays >= days;
+                if (!forceShow && (!settings.MaintenanceReminders || !due)) return;
+                string msg = "Manutenção preventiva" + (due ? " recomendada" : "") + ".\n\n" +
+                    "Última manutenção: " + (last == DateTime.MinValue ? "nunca registrada" : last.ToString("yyyy-MM-dd")) + "\n" +
+                    "Intervalo: " + days + " dias\n\n" +
+                    "Sugestões: limpar poeira/filtros, verificar airflow, revisar pasta térmica se temperaturas subirem, conferir cabos e fixação dos coolers.\n\n" +
+                    "Marcar manutenção como realizada hoje?";
+                if (MessageBox.Show(this, msg, "Manutenção", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                {
+                    settings.LastMaintenanceDate = DateTime.Now.ToString("yyyy-MM-dd");
+                    settings.Save();
+                    SetStatus("Manutenção registrada.", false);
+                }
+            }
+            catch { }
+        }
+
         private void ShowAbout()
         {
             string text = "Nome do software: Monitor de Ventoinhas\n"
@@ -2225,29 +2408,58 @@ namespace MonitorVentoinhas
 
         private void CheckGameProfile()
         {
-            if (settings.AutoGameProfile == false || ReadOnlyEffective || loading || syncing) return;
+            if (ReadOnlyEffective || loading || syncing) return;
 
-            string processName;
-            bool game = GameWatcher.IsFullscreenForeground(out processName);
-            if (game && !gameProfileActive)
+            bool autoGame = settings.AutoGameProfile != false;
+            string foreground = GameWatcher.GetForegroundProcessName();
+            string matchedProfile = null;
+            string matchedProcess = null;
+
+            if (settings.AppProfiles != null)
+            {
+                foreach (AppProfileRule rule in settings.AppProfiles)
+                {
+                    if (rule == null || !rule.Enabled || string.IsNullOrEmpty(rule.ProcessName)) continue;
+                    if (!string.IsNullOrEmpty(foreground) &&
+                        string.Equals(foreground, rule.ProcessName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        matchedProfile = string.IsNullOrEmpty(rule.Profile) ? "Desempenho" : rule.Profile;
+                        matchedProcess = foreground;
+                        break;
+                    }
+                }
+            }
+
+            bool fullscreenGame = false;
+            string fullscreenProcess = null;
+            if (matchedProfile == null && autoGame)
+                fullscreenGame = GameWatcher.IsFullscreenForeground(out fullscreenProcess);
+
+            bool shouldActivate = matchedProfile != null || fullscreenGame;
+            string targetProfile = matchedProfile != null ? matchedProfile : "Desempenho";
+            string reason = matchedProfile != null
+                ? "Aplicativo detectado (" + matchedProcess + ")"
+                : "Jogo detectado (" + fullscreenProcess + ")";
+
+            if (shouldActivate && !gameProfileActive)
             {
                 profileBeforeGame = profileCombo.SelectedItem != null
                     ? profileCombo.SelectedItem.ToString()
                     : settings.Profile;
                 gameProfileActive = true;
-                ApplyProfile("Desempenho");
-                if (profileCombo.SelectedItem == null || profileCombo.SelectedItem.ToString() != "Desempenho")
-                    profileCombo.SelectedItem = "Desempenho";
-                SetStatus("Jogo detectado (" + processName + "): perfil Desempenho aplicado.", false);
+                ApplyProfile(targetProfile);
+                if (profileCombo.SelectedItem == null || profileCombo.SelectedItem.ToString() != targetProfile)
+                    profileCombo.SelectedItem = targetProfile;
+                SetStatus(reason + ": perfil " + targetProfile + " aplicado.", false);
             }
-            else if (!game && gameProfileActive)
+            else if (!shouldActivate && gameProfileActive)
             {
                 gameProfileActive = false;
                 string restore = string.IsNullOrEmpty(profileBeforeGame) ? "Balanceado" : profileBeforeGame;
                 ApplyProfile(restore);
                 if (profileCombo.SelectedItem == null || profileCombo.SelectedItem.ToString() != restore)
                     profileCombo.SelectedItem = restore;
-                SetStatus("Jogo encerrado: perfil " + restore + " restaurado.", false);
+                SetStatus("Perfil automático encerrado: perfil " + restore + " restaurado.", false);
             }
         }
 
@@ -2305,6 +2517,7 @@ namespace MonitorVentoinhas
             readOnlyCheck.Checked = ReadOnlyEffective;
             csvCheck.Checked = settings.CsvLogging;
             autoGameItem.Checked = settings.AutoGameProfile != false;
+            notifyAlertsItem.Checked = settings.NotifyAlerts;
             alertEnabledCheck.Checked = false;
             foreach (AlertRule rule in settings.Alerts)
             {
@@ -2437,6 +2650,7 @@ namespace MonitorVentoinhas
                     catch { }
                 }
                 host.Dispose();
+                try { if (osdForm != null && !osdForm.IsDisposed) osdForm.Close(); } catch { }
                 trayIcon.Visible = false;
                 trayIcon.Dispose();
             }

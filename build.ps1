@@ -38,7 +38,7 @@ $files = Get-ChildItem (Join-Path $src '*.cs')
     "/win32manifest:$src\app.manifest" `
     "/win32icon:$root\installer\app.ico" `
     "/r:$app\LibreHardwareMonitorLib.dll" `
-    /r:System.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.DataVisualization.dll `
+    /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Runtime.Serialization.dll /r:System.Windows.Forms.DataVisualization.dll /r:System.Management.dll `
     $files.FullName
 
 if ($LASTEXITCODE -ne 0) { throw "Falha na compilacao (codigo $LASTEXITCODE)" }

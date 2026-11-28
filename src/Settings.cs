@@ -35,6 +35,14 @@ namespace MonitorVentoinhas
     }
 
     [DataContract]
+    public class AppProfileRule
+    {
+        [DataMember(Order = 1)] public string ProcessName;
+        [DataMember(Order = 2)] public string Profile = "Desempenho";
+        [DataMember(Order = 3)] public bool Enabled = true;
+    }
+
+    [DataContract]
     public class AppSettings
     {
         [DataMember(Order = 1)] public int IntervalMs = 1000;
@@ -49,6 +57,14 @@ namespace MonitorVentoinhas
         [DataMember(Order = 10)] public bool CsvLogging = false;
         [DataMember(Order = 11)] public List<AlertRule> Alerts = new List<AlertRule>();
         [DataMember(Order = 12)] public bool? AutoGameProfile;
+        [DataMember(Order = 13)] public List<AppProfileRule> AppProfiles = new List<AppProfileRule>();
+        [DataMember(Order = 14)] public bool NotifyAlerts = true;
+        [DataMember(Order = 15)] public bool HistoryEnabled = false;
+        [DataMember(Order = 16)] public int HistoryDays = 30;
+        [DataMember(Order = 17)] public bool OsdEnabled = false;
+        [DataMember(Order = 18)] public bool MaintenanceReminders = true;
+        [DataMember(Order = 19)] public string LastMaintenanceDate;
+        [DataMember(Order = 20)] public int MaintenanceIntervalDays = 90;
 
         public AppSettings() { }
 
@@ -81,7 +97,10 @@ namespace MonitorVentoinhas
                     if (string.IsNullOrEmpty(s.Profile)) s.Profile = "Balanceado";
                     if (s.Channels == null) s.Channels = new List<ChannelDto>();
                     if (s.Alerts == null) s.Alerts = new List<AlertRule>();
+                    if (s.AppProfiles == null) s.AppProfiles = new List<AppProfileRule>();
                     if (!s.AutoGameProfile.HasValue) s.AutoGameProfile = true;
+                    if (s.HistoryDays <= 0) s.HistoryDays = 30;
+                    if (s.MaintenanceIntervalDays <= 0) s.MaintenanceIntervalDays = 90;
                     return s;
                 }
             }

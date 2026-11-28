@@ -1,6 +1,6 @@
 # Monitor de Ventoinhas
 
-**Versão 1.1.13** — utilitário gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
+**Versão 1.2.0** — utilitário gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
 
 O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rotação das ventoinhas e permite controlar cada canal por curva de temperatura. Usa [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) para leitura dos sensores e [PawnIO](https://namazso.eu/) para acesso de baixo nível ao hardware.
 
@@ -16,7 +16,14 @@ O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rota
 - **Controle de GPU:** inclui o mínimo de duty cycle aceito pela GPU.
 - **Interface:** tema claro/escuro, cartões responsivos, card único de Memória RAM com total e consumo ao vivo (usado/total GB).
 - **Sensores:** árvore completa com mínimos e máximos, gráfico de histórico e gráfico do sensor selecionado.
-- **Alertas e CSV:** alerta por sensor e registro em CSV com data/hora.
+- **Alertas e CSV:** alerta por sensor, notificação na bandeja/som e registro em CSV com data/hora.
+- **Diagnóstico / Stress test:** testes de CPU, memória, armazenamento e monitoramento de GPU, com resultado OK/Atenção/Falha e sugestões de manutenção.
+- **Relatório de saúde:** exporta relatório HTML com temperaturas, ventoinhas e alertas.
+- **Perfis por aplicativo:** aplica perfil por processo em primeiro plano e restaura ao sair.
+- **Histórico longo:** gravação opcional por dias/semanas e gráfico por período.
+- **Overlay (OSD):** janela flutuante com CPU/GPU/RPM.
+- **Fonte composta:** curva pode seguir máx(CPU, GPU) ou máx(CPU, GPU, Hotspot).
+- **Manutenção preventiva:** lembrete por intervalo e registro da última manutenção.
 - **Bandeja e inicialização:** minimizar para a bandeja e iniciar com o Windows.
 - **Modo somente leitura:** monitora sem enviar comandos às ventoinhas.
 - **Atualização:** consulta a release mais recente no GitHub, baixa e instala a nova versão pelo próprio app.
@@ -31,7 +38,7 @@ O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rota
 
 ## Instalação
 
-1. Baixe `MonitorVentoinhas-Setup-1.1.13.exe` (ou uma versão mais recente) na página de [Releases](../../releases).
+1. Baixe `MonitorVentoinhas-Setup-1.2.0.exe` (ou uma versão mais recente) na página de [Releases](../../releases).
 2. Execute o instalador e aceite o prompt de Controle de Conta de Usuário do Windows.
 3. Se o PawnIO não estiver em execução, o instalador inicia o `PawnIO_setup.exe`. O PawnIO **não** é removido ao desinstalar o Monitor de Ventoinhas.
 4. Ao final, abra o app.
@@ -39,7 +46,7 @@ O Monitor de Ventoinhas lê temperaturas da CPU, placa-mãe e GPU, mostra a rota
 Instalação silenciosa:
 
 ```
-MonitorVentoinhas-Setup-1.1.13.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+MonitorVentoinhas-Setup-1.2.0.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 ## Uso
