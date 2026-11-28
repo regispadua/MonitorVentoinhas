@@ -87,6 +87,7 @@ if (!$SkipPush) {
             $notesFile = Join-Path $env:TEMP ("MonitorVentoinhas-release-" + $version + ".md")
             Set-Content -LiteralPath $notesFile -Value $Notes -Encoding UTF8
             gh release create "v$version" $setup --title "v$version" --notes-file $notesFile --latest
+            if ($LASTEXITCODE -ne 0) { throw "Falha ao criar release v$version no GitHub." }
             Remove-Item -LiteralPath $notesFile -ErrorAction SilentlyContinue
         }
     }
