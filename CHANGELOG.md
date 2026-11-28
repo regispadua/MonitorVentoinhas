@@ -2,6 +2,12 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.5.2]
+
+### Corrigido
+- OSD: corrigida inicialização que podia exibir apenas um quadro preto (texto inicial, atualização imediata e autoajuste do tamanho).
+- FPS no OSD: leitura mais robusta do RTSS shared memory (best-effort).
+
 ## [1.5.1]
 
 ### Corrigido

@@ -1,5 +1,5 @@
-#define MyAppName "Monitor de Ventoinhas"
-#define MyAppVersion "1.5.1"
+﻿#define MyAppName "Monitor de Ventoinhas"
+#define MyAppVersion "1.5.2"
 #define MyAppExeName "MonitorVentoinhas.exe"
 #define MyAppId "{{04DAB555-BD08-46E0-BAA6-629DE058A9A1}"
 
@@ -36,7 +36,7 @@ VersionInfoProductVersion={#MyAppVersion}
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Criar atalho na &Área de Trabalho"; GroupDescription: "Atalhos:"; Flags: checkedonce
+Name: "desktopicon"; Description: "Criar atalho na &Ãrea de Trabalho"; GroupDescription: "Atalhos:"; Flags: checkedonce
 
 [Files]
 Source: "..\app\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -96,8 +96,8 @@ begin
   if not Exec(ExpandConstant('{tmp}\PawnIO_setup.exe'), '-install -silent', '',
               SW_HIDE, ewWaitUntilTerminated, Codigo) then
   begin
-    MsgBox('Não foi possível executar o instalador do driver PawnIO.' + #13#10 +
-           'Sem ele o programa não consegue ler as temperaturas nem controlar as ventoinhas.',
+    MsgBox('NÃ£o foi possÃ­vel executar o instalador do driver PawnIO.' + #13#10 +
+           'Sem ele o programa nÃ£o consegue ler as temperaturas nem controlar as ventoinhas.',
            mbError, MB_OK);
     Exit;
   end;
@@ -111,8 +111,8 @@ begin
   end;
 
   if not PawnIOFuncional then
-    MsgBox('O driver PawnIO não ficou ativo (código ' + IntToStr(Codigo) + ').' + #13#10 +
-           'O programa foi instalado, mas pode não conseguir acessar os sensores.' + #13#10 +
+    MsgBox('O driver PawnIO nÃ£o ficou ativo (cÃ³digo ' + IntToStr(Codigo) + ').' + #13#10 +
+           'O programa foi instalado, mas pode nÃ£o conseguir acessar os sensores.' + #13#10 +
            'Instale o PawnIO manualmente em https://pawnio.eu e abra o programa de novo.',
            mbError, MB_OK);
 end;

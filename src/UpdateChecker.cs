@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -58,7 +58,7 @@ namespace MonitorVentoinhas
 
     public static class UpdateChecker
     {
-        public const string AppVersion = "1.5.1";
+        public const string AppVersion = "1.5.2";
         public const string AppDate = "28/11/2026";
         public const string AppAuthor = "Regis Padua";
 
@@ -136,7 +136,7 @@ namespace MonitorVentoinhas
                 info.Version = NormalizeVersion(release.TagName);
                 info.Url = release.HtmlUrl;
                 info.Notes = string.IsNullOrEmpty(release.Body)
-                    ? "Sem notas de versão."
+                    ? "Sem notas de versÃ£o."
                     : release.Body.Trim();
                 if (info.Notes.Length > 1200) info.Notes = info.Notes.Substring(0, 1200) + "...";
 

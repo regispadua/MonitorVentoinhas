@@ -27,6 +27,7 @@ namespace MonitorVentoinhas
             Opacity = Math.Max(0.2, Math.Min(1.0, settings.OsdOpacity));
             label.Dock = DockStyle.Fill;
             label.ForeColor = Color.Lime;
+            label.BackColor = Color.Transparent;
             label.Font = new Font("Consolas", Math.Max(8, settings.OsdFontSize), FontStyle.Bold);
             label.Padding = new Padding(8);
             label.Cursor = Cursors.SizeAll;
@@ -35,7 +36,8 @@ namespace MonitorVentoinhas
             label.MouseUp += delegate(object s, MouseEventArgs e) { if (dragging) { dragging = false; settings.OsdX = Left; settings.OsdY = Top; settings.Save(); } };
             Controls.Add(label);
             timer.Interval = 1000;
-            timer.Tick += delegate { try { label.Text = getText != null ? getText() : ""; } catch { } };
+            timer.Tick += delegate { RefreshText(); };
+            RefreshText();
         }
 
         protected override bool ShowWithoutActivation { get { return true; } }
@@ -44,7 +46,25 @@ namespace MonitorVentoinhas
             get { CreateParams cp = base.CreateParams; cp.ExStyle |= 0x80; return cp; } // WS_EX_TOOLWINDOW
         }
 
-        protected override void OnShown(EventArgs e) { base.OnShown(e); timer.Start(); }
+        private void RefreshText()
+        {
+            try
+            {
+                string txt = getText != null ? getText() : "";
+                if (string.IsNullOrWhiteSpace(txt)) txt = "OSD ativo";
+                if (label.Text != txt)
+                {
+                    label.Text = txt;
+                    Size pref = TextRenderer.MeasureText(txt, label.Font, new Size(600, 0), TextFormatFlags.Left | TextFormatFlags.TextBoxControl);
+                    int w = Math.Max(180, pref.Width + 20);
+                    int h = Math.Max(40, pref.Height + 16);
+                    if (Width != w || Height != h) Size = new Size(w, h);
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnShown(EventArgs e) { base.OnShown(e); RefreshText(); timer.Start(); }
         protected override void OnFormClosing(FormClosingEventArgs e) { timer.Stop(); base.OnFormClosing(e); }
     }
 }

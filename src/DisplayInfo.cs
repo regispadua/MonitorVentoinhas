@@ -50,12 +50,15 @@ namespace MonitorVentoinhas
                     for (uint i = 0; i < appCount && i < 64; i++)
                     {
                         long off = appOffset + (long)i * appSize;
-                        uint pid = acc.ReadUInt32((int)(off + 0));
-                        uint flags = acc.ReadUInt32((int)(off + 280)); // dwFlags, rough
-                        uint fps = acc.ReadUInt32((int)(off + 284));   // dwFramerate * 10? varies; try
-                        // better: read dwTime0/1 or known layout; common: offset 264 = dwFramerate
-                        uint fps2 = acc.ReadUInt32((int)(off + 264));
-                        if (fps2 > 0 && fps2 < 10000) return (int)(fps2 / 10);
+                        if (off < 0 || appSize < 900) continue;
+                        uint pid = acc.ReadUInt32((int)off);
+                        if (pid == 0) continue;
+                        // RTSS v2: dwFramerate at 0x344 (836) is FPS * 1000
+                        uint fpsK = acc.ReadUInt32((int)(off + 836));
+                        if (fpsK > 0 && fpsK < 500000) return (int)Math.Round(fpsK / 1000.0);
+                        // fallback: some layouts use 328 as FPS*1000
+                        uint fpsK2 = acc.ReadUInt32((int)(off + 328));
+                        if (fpsK2 > 0 && fpsK2 < 500000) return (int)Math.Round(fpsK2 / 1000.0);
                     }
                 }
             }
