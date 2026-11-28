@@ -35,6 +35,18 @@ Write-Host "Versao: $version"
 & (Join-Path $root 'build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o aplicativo.' }
 
+$signArgs = @{}
+if (![string]::IsNullOrWhiteSpace($CertificateThumbprint)) { $signArgs['Thumbprint'] = $CertificateThumbprint }
+if (![string]::IsNullOrWhiteSpace($CertificateSubject)) { $signArgs['Subject'] = $CertificateSubject }
+
+$appExe = Join-Path $root 'app\MonitorVentoinhas.exe'
+if ($signArgs.Count -gt 0 -and (Test-Path -LiteralPath $appExe)) {
+    $appSign = $signArgs.Clone()
+    $appSign['SetupPath'] = $appExe
+    & (Join-Path $root 'installer\sign.ps1') @appSign
+    if ($LASTEXITCODE -ne 0) { throw 'Falha ao assinar o executavel.' }
+}
+
 $iscc = Find-Iscc
 & $iscc $iss
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
@@ -42,9 +54,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Falha ao gerar o instalador.' }
 $setup = Join-Path $dist ("MonitorVentoinhas-Setup-" + $version + ".exe")
 if (!(Test-Path -LiteralPath $setup)) { throw "Instalador nao encontrado: $setup" }
 
-$signArgs = @{}
-if (![string]::IsNullOrWhiteSpace($CertificateThumbprint)) { $signArgs['Thumbprint'] = $CertificateThumbprint }
-if (![string]::IsNullOrWhiteSpace($CertificateSubject)) { $signArgs['Subject'] = $CertificateSubject }
 if ($signArgs.Count -gt 0) {
     $signArgs['SetupPath'] = $setup
     & (Join-Path $root 'installer\sign.ps1') @signArgs
@@ -75,7 +84,10 @@ if (!$SkipPush) {
         if ($releaseExists) {
             gh release upload "v$version" $setup --clobber
         } else {
-            gh release create "v$version" $setup --title "v$version" --notes $Notes --latest
+            $notesFile = Join-Path $env:TEMP ("MonitorVentoinhas-release-" + $version + ".md")
+            Set-Content -LiteralPath $notesFile -Value $Notes -Encoding UTF8
+            gh release create "v$version" $setup --title "v$version" --notes-file $notesFile --latest
+            Remove-Item -LiteralPath $notesFile -ErrorAction SilentlyContinue
         }
     }
     finally {

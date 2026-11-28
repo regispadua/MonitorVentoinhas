@@ -19,3 +19,5 @@ Thumbs.db
 
 # Local settings generated at runtime
 update.json
+
+docs/stats-history.json
