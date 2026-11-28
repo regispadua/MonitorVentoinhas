@@ -32,6 +32,18 @@ function Find-Iscc {
 $version = Get-Version
 Write-Host "Versao: $version"
 
+# Atualiza manual HTML (sempre na release)
+$manualPath = Join-Path $root 'docs\manual.html'
+if (Test-Path -LiteralPath $manualPath) {
+    $manual = Get-Content -LiteralPath $manualPath -Raw -Encoding UTF8
+    $today = Get-Date -Format 'dd/MM/yyyy'
+    $manual = [regex]::Replace($manual, '(<strong id="manual-version">)[^<]+(</strong>)', "`${1}$version`${2}")
+    $manual = [regex]::Replace($manual, '(<strong id="manual-date">)[^<]+(</strong>)', "`${1}$today`${2}")
+    $manual = [regex]::Replace($manual, '(<span id="manual-version-footer">)[^<]+(</span>)', "`${1}$version`${2}")
+    Set-Content -LiteralPath $manualPath -Value $manual -Encoding UTF8
+    Write-Host "Manual atualizado: $manualPath"
+}
+
 & (Join-Path $root 'build.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'Falha ao compilar o aplicativo.' }
 

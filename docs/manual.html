@@ -1,0 +1,221 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual do Usuário - Monitor de Ventoinhas</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --text:#1f2937; --muted:#5f6b7a; --accent:#2563eb; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; --border:#dbe3ee; }
+    *{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+    header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:32px 20px} header h1{margin:0 0 6px;font-size:32px} header p{margin:0;opacity:.95}
+    main{max-width:980px;margin:0 auto;padding:24px 16px 48px} .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;margin:16px 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+    h2{margin-top:0;color:#1e3a8a} h3{color:#1f2937;margin-bottom:8px} a{color:var(--accent)} code,kbd{background:#eef2f7;padding:2px 6px;border-radius:6px;font-family:Consolas,monospace;font-size:.95em}
+    .toc ul{columns:2;gap:24px;padding-left:20px} .toc li{margin:4px 0} .tip{border-left:4px solid var(--ok);background:#f0fdf4;padding:12px 14px;border-radius:8px;margin:12px 0}
+    .warn{border-left:4px solid var(--warn);background:#fffbeb;padding:12px 14px;border-radius:8px;margin:12px 0}
+    .bad{border-left:4px solid var(--bad);background:#fef2f2;padding:12px 14px;border-radius:8px;margin:12px 0}
+    table{width:100%;border-collapse:collapse;margin:10px 0} th,td{border:1px solid var(--border);padding:10px;text-align:left;vertical-align:top} th{background:#f8fafc}
+    .small{color:var(--muted);font-size:.95em} footer{color:var(--muted);text-align:center;padding:24px 16px}
+    @media (max-width:700px){.toc ul{columns:1}}
+  </style>
+</head>
+<body>
+<header>
+  <h1>Manual do Usuário</h1>
+  <p>Monitor de Ventoinhas — guia simples para acompanhar a temperatura e cuidar do seu computador.</p>
+  <p class="small" style="color:#dbeafe">Versão do manual: <strong id="manual-version">1.5.0</strong> • Atualizado em <strong id="manual-date">28/11/2026</strong></p>
+</header>
+<main>
+  <section class="card toc">
+    <h2>Índice</h2>
+    <ul>
+      <li><a href="#o-que-e">O que é o programa</a></li>
+      <li><a href="#instalacao">Instalação</a></li>
+      <li><a href="#primeiro-uso">Primeiro uso</a></li>
+      <li><a href="#tela-principal">Tela principal</a></li>
+      <li><a href="#modos">Modos das ventoinhas</a></li>
+      <li><a href="#curva">Curva de temperatura</a></li>
+      <li><a href="#perfis">Perfis</a></li>
+      <li><a href="#alertas">Alertas e notificações</a></li>
+      <li><a href="#diagnostico">Diagnóstico e stress test</a></li>
+      <li><a href="#calibracao">Calibração da ventoinha</a></li>
+      <li><a href="#historico">Histórico e relatório</a></li>
+      <li><a href="#osd">Overlay (OSD)</a></li>
+      <li><a href="#manutencao">Manutenção preventiva</a></li>
+      <li><a href="#atualizacao">Atualização</a></li>
+      <li><a href="#problemas">Problemas comuns</a></li>
+    </ul>
+  </section>
+
+  <section class="card" id="o-que-e">
+    <h2>1. O que é o programa</h2>
+    <p>O <strong>Monitor de Ventoinhas</strong> mostra a temperatura do seu computador (processador/CPU, placa de vídeo/GPU e outros sensores) e ajuda a controlar a velocidade das ventoinhas.</p>
+    <p>Ele serve para:</p>
+    <ul>
+      <li>Ver se o computador está esquentando demais.</li>
+      <li>Deixar o PC mais silencioso ou mais frio, conforme sua necessidade.</li>
+      <li>Avisar quando a temperatura passar do limite.</li>
+      <li>Fazer testes básicos de saúde do computador.</li>
+    </ul>
+    <div class="tip"><strong>Dica:</strong> você não precisa mexer em tudo. Para a maioria das pessoas, usar o perfil <strong>Balanceado</strong> e acompanhar as temperaturas já é suficiente.</div>
+  </section>
+
+  <section class="card" id="instalacao">
+    <h2>2. Instalação</h2>
+    <ol>
+      <li>Baixe o arquivo <code>MonitorVentoinhas-Setup-x.y.z.exe</code>.</li>
+      <li>Dê dois cliques no instalador e siga as etapas.</li>
+      <li>Se o Windows pedir permissão, clique em <strong>Sim</strong>.</li>
+      <li>O instalador também pode instalar o <strong>PawnIO</strong>, que é o componente necessário para ler/controlar alguns sensores do hardware.</li>
+    </ol>
+    <div class="warn"><strong>Aviso do Windows:</strong> se aparecer aviso do SmartScreen, isso pode acontecer quando o instalador não tem certificado de assinatura reconhecido. Só instale arquivos baixados do repositório oficial do projeto.</div>
+  </section>
+
+  <section class="card" id="primeiro-uso">
+    <h2>3. Primeiro uso</h2>
+    <ul>
+      <li><strong>Aberto como administrador:</strong> o programa consegue ler mais sensores e controlar ventoinhas.</li>
+      <li><strong>Aberto sem administrador:</strong> o programa entra em <strong>modo somente leitura</strong>. Você consegue ver temperaturas, mas não consegue mandar comandos para as ventoinhas.</li>
+    </ul>
+    <div class="tip"><strong>Como abrir como administrador:</strong> clique com o botão direito no ícone do programa e escolha <strong>Executar como administrador</strong>.</div>
+  </section>
+
+  <section class="card" id="tela-principal">
+    <h2>4. Tela principal</h2>
+    <table>
+      <tr><th>Área</th><th>O que significa</th></tr>
+      <tr><td>Cards de temperatura</td><td>Mostram valores atuais, como CPU, GPU, Hotspot da GPU, Memória e discos.</td></tr>
+      <tr><td>Ventoinhas</td><td>Lista as ventoinhas detectadas, RPM (rotações por minuto), modo e controle.</td></tr>
+      <tr><td>Curva</td><td>Gráfico que diz “quando a temperatura chegar em X, a ventoinha deve ficar em Y%”.</td></tr>
+      <tr><td>Sensores</td><td>Lista completa de sensores detectados pelo computador.</td></tr>
+      <tr><td>Bandeja do Windows</td><td>Quando minimizado, o app pode continuar rodando perto do relógio.</td></tr>
+    </table>
+    <p class="small"><strong>RPM:</strong> rotações por minuto. Quanto maior, mais rápido a ventoinha está girando.</p>
+  </section>
+
+  <section class="card" id="modos">
+    <h2>5. Modos das ventoinhas</h2>
+    <table>
+      <tr><th>Modo</th><th>Quando usar</th><th>O que faz</th></tr>
+      <tr><td><strong>Automático</strong></td><td>Uso normal</td><td>O programa ajusta a velocidade conforme a temperatura e a curva.</td></tr>
+      <tr><td><strong>Manual</strong></td><td>Teste ou necessidade específica</td><td>Você escolhe uma porcentagem fixa.</td></tr>
+      <tr><td><strong>BIOS</strong></td><td>Quando quiser deixar o controle com a placa-mãe</td><td>Devolve o controle para o sistema/BIOS.</td></tr>
+    </table>
+    <div class="warn"><strong>Cuidado:</strong> no modo Manual, se você colocar uma velocidade muito baixa, o computador pode esquentar. Use por pouco tempo e observe a temperatura.</div>
+  </section>
+
+  <section class="card" id="curva">
+    <h2>6. Curva de temperatura</h2>
+    <p>A curva é a regra da ventoinha. Exemplo simples: “se a CPU chegar a 70°C, ligar a ventoinha em 80%”.</p>
+    <ul>
+      <li><strong>Arrastar ponto:</strong> muda temperatura/velocidade.</li>
+      <li><strong>Duplo clique:</strong> adiciona ponto.</li>
+      <li><strong>Clique direito:</strong> remove ponto.</li>
+      <li><strong>Restaurar padrão:</strong> volta à curva original.</li>
+      <li><strong>Copiar para todas:</strong> aplica a mesma curva nas outras ventoinhas.</li>
+    </ul>
+    <div class="tip"><strong>Dica para iniciantes:</strong> se não souber o que fazer, use <strong>Balanceado</strong> ou restaure a curva padrão.</div>
+  </section>
+
+  <section class="card" id="perfis">
+    <h2>7. Perfis</h2>
+    <table>
+      <tr><th>Perfil</th><th>Resultado</th></tr>
+      <tr><td><strong>Silêncio</strong></td><td>Mais silencioso; pode ficar um pouco mais quente.</td></tr>
+      <tr><td><strong>Balanceado</strong></td><td>Equilíbrio entre barulho e temperatura. Recomendado.</td></tr>
+      <tr><td><strong>Desempenho</strong></td><td>Ventoinhas mais rápidas; melhor para calor pesado.</td></tr>
+    </table>
+    <p>Você também pode:</p>
+    <ul>
+      <li>Ativar <strong>perfil automático para jogos/tela cheia</strong>.</li>
+      <li>Criar <strong>perfis por aplicativo</strong>, por exemplo: quando abrir um jogo, usar Desempenho.</li>
+      <li>Exportar/importar perfis.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="alertas">
+    <h2>8. Alertas e notificações</h2>
+    <p>Alertas avisam quando um sensor passa do limite. Você pode configurar:</p>
+    <ul>
+      <li><strong>Notificação:</strong> aviso na tela/bandeja e som.</li>
+      <li><strong>Trocar perfil:</strong> mudar automaticamente para Desempenho.</li>
+      <li><strong>Forçar 100%:</strong> colocar ventoinhas no máximo.</li>
+      <li><strong>Comando:</strong> ação avançada para usuários experientes.</li>
+    </ul>
+    <div class="warn"><strong>Comando avançado:</strong> só use se você souber exatamente o que o comando faz.</div>
+  </section>
+
+  <section class="card" id="diagnostico">
+    <h2>9. Diagnóstico e stress test</h2>
+    <p>O diagnóstico faz testes para verificar se o computador aguenta carga sem erros ou aquecimento excessivo.</p>
+    <table>
+      <tr><th>Teste</th><th>O que verifica</th></tr>
+      <tr><td>CPU</td><td>Temperatura e comportamento do processador sob carga.</td></tr>
+      <tr><td>Memória RAM</td><td>Erros simples em padrões de memória (teste rápido).</td></tr>
+      <tr><td>Armazenamento</td><td>SMART e desempenho básico de leitura/escrita temporária.</td></tr>
+      <tr><td>GPU</td><td>Monitoramento da placa de vídeo; pode usar comando externo para carga real.</td></tr>
+    </table>
+    <div class="warn"><strong>Importante:</strong> stress test aumenta temperatura e pode ligar as ventoinhas no máximo. Feche programas importantes antes. Se o PC já estiver quente, aguarde esfriar.</div>
+  </section>
+
+  <section class="card" id="calibracao">
+    <h2>10. Calibração da ventoinha</h2>
+    <p>A calibração testa a ventoinha em várias velocidades para descobrir:</p>
+    <ul>
+      <li>Em qual porcentagem ela começa a responder.</li>
+      <li>Como o RPM muda quando sobe e desce.</li>
+      <li>Se existe diferença (histerese) entre subir e descer.</li>
+    </ul>
+    <p class="small"><strong>Histerese:</strong> quando a ventoinha responde diferente ao subir e ao descer a velocidade.</p>
+  </section>
+
+  <section class="card" id="historico">
+    <h2>11. Histórico e relatório</h2>
+    <ul>
+      <li><strong>Histórico longo:</strong> guarda leituras ao longo dos dias para você ver tendências.</li>
+      <li><strong>Relatório de saúde:</strong> gera um arquivo HTML com resumo das temperaturas, ventoinhas e alertas.</li>
+    </ul>
+    <div class="tip"><strong>Uso prático:</strong> compare antes e depois de limpar o computador ou trocar pasta térmica.</div>
+  </section>
+
+  <section class="card" id="osd">
+    <h2>12. Overlay (OSD)</h2>
+    <p>O OSD é uma janelinha pequena que fica por cima das outras mostrando CPU, GPU e RPM. Útil para acompanhar durante jogos ou testes.</p>
+    <p>Você pode ativar/desativar no menu <strong>Diagnóstico</strong>.</p>
+  </section>
+
+  <section class="card" id="manutencao">
+    <h2>13. Manutenção preventiva</h2>
+    <p>O programa pode lembrar você de fazer manutenção periódica. Você também pode registrar snapshots antes e depois da manutenção.</p>
+    <ul>
+      <li>Limpar poeira e filtros.</li>
+      <li>Verificar se o ar está circulando bem.</li>
+      <li>Conferir se as ventoinhas estão presas e funcionando.</li>
+      <li>Considerar troca de pasta térmica se a temperatura subiu muito com o tempo.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="atualizacao">
+    <h2>14. Atualização</h2>
+    <p>Ao abrir, o programa verifica se existe versão mais recente no GitHub. Se houver, ele mostra um aviso recomendando a instalação.</p>
+    <p>Você também pode verificar manualmente em <strong>Configuração &gt; Verificar atualização</strong>.</p>
+  </section>
+
+  <section class="card" id="problemas">
+    <h2>15. Problemas comuns</h2>
+    <table>
+      <tr><th>Problema</th><th>O que fazer</th></tr>
+      <tr><td>Não consigo controlar ventoinhas</td><td>Abra o programa como administrador. Sem administrador, ele fica somente leitura.</td></tr>
+      <tr><td>Algum sensor não aparece</td><td>Nem todo computador expõe todos os sensores. Atualize o app, verifique PawnIO e drivers.</td></tr>
+      <tr><td>Ventoinha mostra 0 RPM</td><td>Pode ser ventoinha sem sensor de RPM, parada, ou canal não compatível. Use a calibração.</td></tr>
+      <tr><td>PC esquentou muito</td><td>Volte para Balanceado/Desempenho, aumente a curva, limpe poeira e verifique airflow.</td></tr>
+      <tr><td>Aviso do SmartScreen</td><td>Confirme se baixou do repositório oficial. O aviso pode ocorrer por certificado autoassinado.</td></tr>
+    </table>
+    <div class="bad"><strong>Se o computador desligar sozinho, travar ou cheirar queimado:</strong> pare o uso, desligue da energia e procure assistência técnica.</div>
+  </section>
+</main>
+<footer>
+  Monitor de Ventoinhas • Manual do usuário • Versão <span id="manual-version-footer">1.5.0</span>
+</footer>
+</body>
+</html>
+

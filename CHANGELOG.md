@@ -2,6 +2,12 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.5.0]
+
+### Adicionado
+- **Manual do usuário em HTML** (`docs/manual.html`), linguagem simples e didática, acessível pelo menu **Ajuda > Manual do usuário...**.
+- O processo de release atualiza automaticamente a versão e data do manual.
+
 ## [1.4.0]
 
 ### Adicionado

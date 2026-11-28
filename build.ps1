@@ -31,6 +31,11 @@ foreach ($d in $dlls) {
     Copy-Item (Join-Path $lib $d) $app -Force
 }
 
+# Manual e docs para execucao local
+$docsOut = Join-Path $app 'docs'
+if (!(Test-Path $docsOut)) { New-Item -ItemType Directory -Path $docsOut | Out-Null }
+Copy-Item (Join-Path $root 'docs\*') $docsOut -Force -Recurse
+
 $files = Get-ChildItem (Join-Path $src '*.cs')
 
 & $csc /nologo /target:winexe /platform:x64 /optimize+ `

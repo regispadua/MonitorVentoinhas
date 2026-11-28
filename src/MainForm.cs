@@ -233,6 +233,9 @@ namespace MonitorVentoinhas
             diagMenu.DropDown.Items.Add(maintItem);
             mainMenu.Items.Add(diagMenu);
 
+            ToolStripMenuItem manualItem = new ToolStripMenuItem("Manual do usuário...");
+            manualItem.Click += delegate { ShowManual(); };
+            helpMenu.DropDown.Items.Add(manualItem);
             helpMenu.DropDown.Items.Add(aboutItem);
             mainMenu.Items.Add(helpMenu);
 
@@ -2463,6 +2466,36 @@ namespace MonitorVentoinhas
                 }
             }
             catch { }
+        }
+
+        private void ShowManual()
+        {
+            try
+            {
+                string exeDir = AppDomain.CurrentDomain.BaseDirectory;
+                string[] candidates = new string[] {
+                    Path.Combine(exeDir, "docs", "manual.html"),
+                    Path.Combine(exeDir, "manual.html"),
+                    Path.Combine(exeDir, "..", "docs", "manual.html"),
+                    Path.Combine(exeDir, "..", "..", "docs", "manual.html")
+                };
+                string found = null;
+                foreach (string c in candidates)
+                {
+                    try { string f = Path.GetFullPath(c); if (File.Exists(f)) { found = f; break; } } catch { }
+                }
+                if (found == null)
+                {
+                    MessageBox.Show(this, "Manual não encontrado. Reinstale o aplicativo ou verifique a pasta docs.", "Manual", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                System.Diagnostics.Process.Start(found);
+                AppLog.Event("help", "Manual aberto", found);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Não foi possível abrir o manual: " + ex.Message, "Manual", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
 
         private void ShowAbout()
