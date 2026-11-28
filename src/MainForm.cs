@@ -27,6 +27,7 @@ namespace MonitorVentoinhas
         private readonly Timer updateTimer = new Timer();
         private readonly ToolStripMenuItem autoGameItem = new ToolStripMenuItem("Perfil automático para jogos");
         private readonly ToolStripMenuItem notifyAlertsItem = new ToolStripMenuItem("Notificações de alerta");
+        private readonly ToolStripMenuItem osdItem = new ToolStripMenuItem("Overlay em jogo (OSD)");
         private readonly TableLayoutPanel channelGrid = new TableLayoutPanel();
         private readonly Panel channelScroll = new Panel();
         private readonly FlowLayoutPanel chipsFlow = new FlowLayoutPanel();
@@ -174,6 +175,16 @@ namespace MonitorVentoinhas
             notifyAlertsItem.Checked = settings.NotifyAlerts;
             notifyAlertsItem.Click += delegate { settings.NotifyAlerts = notifyAlertsItem.Checked; settings.Save(); };
             configMenu.DropDown.Items.Add(notifyAlertsItem);
+            ToolStripMenuItem osdConfigItem = new ToolStripMenuItem("Configuração do OSD...");
+            osdConfigItem.Click += delegate
+            {
+                using (OsdConfigForm f = new OsdConfigForm(settings, delegate { osdItem.Checked = settings.OsdEnabled; ToggleOsd(); }))
+                {
+                    f.ShowDialog(this);
+                }
+                osdItem.Checked = settings.OsdEnabled;
+            };
+            configMenu.DropDown.Items.Add(osdConfigItem);
             mainMenu.Items.Add(configMenu);
 
             ToolStripMenuItem profileMenu = new ToolStripMenuItem("Perfil: Balanceado");
@@ -225,7 +236,6 @@ namespace MonitorVentoinhas
             reportItem.Click += delegate { GenerateHealthReport(); };
             diagMenu.DropDown.Items.Add(reportItem);
             diagMenu.DropDown.Items.Add(new ToolStripSeparator());
-            ToolStripMenuItem osdItem = new ToolStripMenuItem("Overlay em jogo (OSD)");
             osdItem.CheckOnClick = true;
             osdItem.Checked = settings.OsdEnabled;
             osdItem.Click += delegate { settings.OsdEnabled = osdItem.Checked; settings.Save(); ToggleOsd(); };
@@ -2681,6 +2691,7 @@ namespace MonitorVentoinhas
             csvCheck.Checked = settings.CsvLogging;
             autoGameItem.Checked = settings.AutoGameProfile != false;
             notifyAlertsItem.Checked = settings.NotifyAlerts;
+            osdItem.Checked = settings.OsdEnabled;
             alertEnabledCheck.Checked = false;
             foreach (AlertRule rule in settings.Alerts)
             {

@@ -2,6 +2,11 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.5.3]
+
+### Adicionado
+- Menu **Configuração > Configuração do OSD...** para habilitar/desabilitar o OSD e escolher quais informações exibir (CPU, GPU, RPM, FPS, HDR).
+
 ## [1.5.2]
 
 ### Corrigido

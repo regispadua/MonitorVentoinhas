@@ -1,6 +1,6 @@
 ﻿# Monitor de Ventoinhas
 
-**VersÃ£o 1.5.2** â€” utilitÃ¡rio gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
+**VersÃ£o 1.5.3** â€” utilitÃ¡rio gratuito e open-source (MIT) para monitorar temperaturas e controlar ventoinhas no Windows.
 
 O Monitor de Ventoinhas lÃª temperaturas da CPU, placa-mÃ£e e GPU, mostra a rotaÃ§Ã£o das ventoinhas e permite controlar cada canal por curva de temperatura. Usa [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) para leitura dos sensores e [PawnIO](https://namazso.eu/) para acesso de baixo nÃ­vel ao hardware.
 
@@ -38,7 +38,7 @@ O Monitor de Ventoinhas lÃª temperaturas da CPU, placa-mÃ£e e GPU, mostra a 
 
 ## InstalaÃ§Ã£o
 
-1. Baixe `MonitorVentoinhas-Setup-1.5.2.exe` (ou uma versÃ£o mais recente) na pÃ¡gina de [Releases](../../releases).
+1. Baixe `MonitorVentoinhas-Setup-1.5.3.exe` (ou uma versÃ£o mais recente) na pÃ¡gina de [Releases](../../releases).
 2. Execute o instalador e aceite o prompt de Controle de Conta de UsuÃ¡rio do Windows.
 3. Se o PawnIO nÃ£o estiver em execuÃ§Ã£o, o instalador inicia o `PawnIO_setup.exe`. O PawnIO **nÃ£o** Ã© removido ao desinstalar o Monitor de Ventoinhas.
 4. Ao final, abra o app.
@@ -46,7 +46,7 @@ O Monitor de Ventoinhas lÃª temperaturas da CPU, placa-mÃ£e e GPU, mostra a 
 InstalaÃ§Ã£o silenciosa:
 
 ```
-MonitorVentoinhas-Setup-1.5.2.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+MonitorVentoinhas-Setup-1.5.3.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 ```
 
 ## Uso
