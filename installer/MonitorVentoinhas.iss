@@ -1,5 +1,5 @@
 ﻿#define MyAppName "Monitor de Ventoinhas"
-#define MyAppVersion "1.5.3"
+#define MyAppVersion "1.5.4"
 #define MyAppExeName "MonitorVentoinhas.exe"
 #define MyAppId "{{04DAB555-BD08-46E0-BAA6-629DE058A9A1}"
 

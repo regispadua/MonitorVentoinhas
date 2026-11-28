@@ -2,6 +2,11 @@
 
 All notable changes to Monitor de Ventoinhas are documented here.
 
+## [1.5.4]
+
+### Corrigido
+- Correção crítica: crash ao abrir/fechar imediatamente em alguns casos ao consultar status de HDR (struct DisplayConfig com tamanho incorreto). Verificação de HDR agora usa layout seguro.
+
 ## [1.5.3]
 
 ### Adicionado
